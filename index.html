@@ -1,0 +1,1802 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PayFlow — מערכת ניהול דרישות תשלום</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800;900&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #070b14;
+  --bg2: #0c1221;
+  --bg3: #111829;
+  --surface: #161f33;
+  --surface2: #1c2840;
+  --border: #243050;
+  --border2: #2e3d62;
+  --accent: #3b82f6;
+  --accent2: #60a5fa;
+  --accent-glow: rgba(59,130,246,0.18);
+  --accent-glow2: rgba(59,130,246,0.08);
+  --green: #10b981;
+  --green-dim: rgba(16,185,129,0.12);
+  --yellow: #f59e0b;
+  --yellow-dim: rgba(245,158,11,0.12);
+  --red: #ef4444;
+  --red-dim: rgba(239,68,68,0.12);
+  --orange: #f97316;
+  --orange-dim: rgba(249,115,22,0.12);
+  --purple: #8b5cf6;
+  --purple-dim: rgba(139,92,246,0.12);
+  --cyan: #06b6d4;
+  --text: #e2e8f5;
+  --text2: #7e93b8;
+  --text3: #4a5878;
+  --font: 'Heebo', sans-serif;
+  --mono: 'IBM Plex Mono', monospace;
+  --radius: 14px;
+  --radius2: 9px;
+  --shadow: 0 8px 32px rgba(0,0,0,0.5);
+  --shadow2: 0 2px 12px rgba(0,0,0,0.3);
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior: smooth; }
+body { font-family:var(--font); background:var(--bg); color:var(--text); min-height:100vh; overflow-x:hidden; }
+::-webkit-scrollbar { width:5px; }
+::-webkit-scrollbar-track { background:var(--bg2); }
+::-webkit-scrollbar-thumb { background:var(--border2); border-radius:3px; }
+
+/* ── ANIMATED BACKGROUND ── */
+.bg-grid {
+  position:fixed; inset:0; z-index:0; pointer-events:none;
+  background-image: linear-gradient(var(--border) 1px, transparent 1px), linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size: 40px 40px;
+  opacity: 0.25;
+  mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, black 30%, transparent 100%);
+}
+.bg-glow {
+  position:fixed; inset:0; z-index:0; pointer-events:none;
+  background: radial-gradient(ellipse 60% 40% at 70% 20%, rgba(59,130,246,0.06) 0%, transparent 60%),
+              radial-gradient(ellipse 40% 40% at 20% 80%, rgba(139,92,246,0.04) 0%, transparent 60%);
+}
+
+/* ── LOGIN SCREEN ── */
+#login-screen {
+  position:fixed; inset:0; z-index:1000;
+  display:flex; align-items:center; justify-content:center;
+  background:var(--bg);
+  transition: opacity 0.5s, transform 0.5s;
+}
+#login-screen.out { opacity:0; transform:scale(1.04); pointer-events:none; }
+
+.login-card {
+  background:var(--surface);
+  border:1px solid var(--border2);
+  border-radius:20px;
+  padding:48px 48px 40px;
+  width:440px;
+  box-shadow: 0 0 80px rgba(59,130,246,0.08), var(--shadow);
+  position:relative; overflow:hidden;
+  animation: cardIn 0.6s cubic-bezier(.16,1,.3,1);
+}
+@keyframes cardIn { from{opacity:0;transform:translateY(24px) scale(.97)} to{opacity:1;transform:none} }
+.login-card::before {
+  content:'';
+  position:absolute; top:0; left:0; right:0; height:2px;
+  background:linear-gradient(90deg, transparent, var(--accent), var(--purple), transparent);
+}
+.login-logo { display:flex; align-items:center; gap:12px; margin-bottom:32px; }
+.login-logo-icon {
+  width:44px; height:44px; border-radius:12px;
+  background:linear-gradient(135deg, var(--accent), var(--purple));
+  display:flex; align-items:center; justify-content:center;
+  font-size:20px;
+  box-shadow:0 0 24px var(--accent-glow);
+}
+.login-logo-text { font-size:22px; font-weight:800; letter-spacing:-0.02em; }
+.login-logo-text span { color:var(--accent2); }
+.login-title { font-size:24px; font-weight:700; margin-bottom:6px; }
+.login-sub { font-size:14px; color:var(--text2); margin-bottom:32px; }
+.login-roles { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:24px; }
+.login-role-card {
+  border:2px solid var(--border);
+  border-radius:var(--radius2);
+  padding:16px;
+  cursor:pointer;
+  transition:all 0.2s;
+  position:relative;
+  background:var(--bg3);
+}
+.login-role-card:hover { border-color:var(--border2); background:var(--surface2); }
+.login-role-card.selected { border-color:var(--accent); background:var(--accent-glow2); box-shadow:0 0 0 4px var(--accent-glow); }
+.login-role-card .role-icon { font-size:28px; margin-bottom:8px; }
+.login-role-card .role-name { font-size:14px; font-weight:700; margin-bottom:3px; }
+.login-role-card .role-desc { font-size:11px; color:var(--text3); }
+.login-role-card .role-check {
+  position:absolute; top:10px; left:10px;
+  width:18px; height:18px; border-radius:50%;
+  background:var(--accent); color:#fff;
+  font-size:10px; display:none; align-items:center; justify-content:center;
+}
+.login-role-card.selected .role-check { display:flex; }
+.login-btn {
+  width:100%; padding:14px;
+  background:linear-gradient(135deg, var(--accent), #2563eb);
+  border:none; border-radius:var(--radius2);
+  color:#fff; font-family:var(--font); font-size:15px; font-weight:700;
+  cursor:pointer; transition:all 0.2s;
+  box-shadow:0 4px 20px var(--accent-glow);
+  letter-spacing:0.01em;
+}
+.login-btn:hover { transform:translateY(-2px); box-shadow:0 8px 28px var(--accent-glow); }
+.login-btn:active { transform:translateY(0); }
+
+/* ── ONBOARDING TOUR ── */
+#tour-overlay {
+  position:fixed; inset:0; z-index:900;
+  background:rgba(7,11,20,0.82);
+  display:none;
+  /* clip-path updated by JS to cut a hole over the target */
+}
+#tour-overlay.show { display:block; }
+.tour-spotlight {
+  position:fixed; z-index:902;
+  border-radius:var(--radius);
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 4px rgba(59,130,246,0.3), 0 0 30px rgba(59,130,246,0.25);
+  transition:all 0.4s cubic-bezier(.16,1,.3,1);
+  pointer-events:none;
+  background: transparent;
+}
+.tour-popup {
+  position:fixed; z-index:902;
+  background:var(--surface);
+  border:1px solid var(--border2);
+  border-radius:var(--radius);
+  padding:20px 24px;
+  width:300px;
+  box-shadow:var(--shadow);
+  animation:popIn 0.3s cubic-bezier(.16,1,.3,1);
+}
+@keyframes popIn { from{opacity:0;transform:scale(.92)} to{opacity:1;transform:none} }
+.tour-popup::before {
+  content:'';
+  position:absolute; top:0; left:0; right:0; height:2px;
+  background:linear-gradient(90deg,var(--accent),var(--purple));
+  border-radius:var(--radius) var(--radius) 0 0;
+}
+.tour-step-count { font-size:11px; color:var(--text3); font-family:var(--mono); margin-bottom:8px; }
+.tour-title { font-size:15px; font-weight:700; margin-bottom:6px; }
+.tour-body { font-size:13px; color:var(--text2); line-height:1.6; margin-bottom:16px; }
+.tour-btns { display:flex; justify-content:space-between; align-items:center; }
+.tour-dots { display:flex; gap:5px; }
+.tour-dot { width:6px; height:6px; border-radius:50%; background:var(--border2); }
+.tour-dot.active { background:var(--accent); width:16px; border-radius:3px; }
+.tour-btn-next {
+  padding:8px 18px; background:var(--accent); border:none;
+  border-radius:7px; color:#fff; font-family:var(--font); font-size:13px;
+  font-weight:600; cursor:pointer; transition:all 0.2s;
+}
+.tour-btn-next:hover { background:var(--accent2); }
+.tour-skip { font-size:12px; color:var(--text3); cursor:pointer; padding:4px; }
+.tour-skip:hover { color:var(--text2); }
+
+/* ── APP LAYOUT ── */
+#app { display:none; }
+#app.show { display:flex; }
+
+.sidebar {
+  width:232px; background:var(--bg2); border-left:1px solid var(--border);
+  display:flex; flex-direction:column; position:fixed;
+  top:0; right:0; bottom:0; z-index:100;
+}
+.sidebar-logo {
+  padding:22px 18px 16px;
+  border-bottom:1px solid var(--border);
+  display:flex; align-items:center; gap:10px;
+}
+.sidebar-logo-icon {
+  width:34px; height:34px; border-radius:9px;
+  background:linear-gradient(135deg,var(--accent),var(--purple));
+  display:flex; align-items:center; justify-content:center; font-size:16px;
+  flex-shrink:0;
+}
+.sidebar-logo-text { font-size:17px; font-weight:800; letter-spacing:-0.01em; }
+.sidebar-logo-text span { color:var(--accent2); }
+
+.user-card {
+  margin:12px; padding:12px;
+  background:var(--bg3); border:1px solid var(--border);
+  border-radius:var(--radius2);
+  display:flex; align-items:center; gap:10px;
+}
+.user-avatar {
+  width:34px; height:34px; border-radius:50%;
+  background:linear-gradient(135deg,var(--accent),var(--purple));
+  display:flex; align-items:center; justify-content:center;
+  font-size:13px; font-weight:700; flex-shrink:0;
+  color:#fff;
+}
+.user-name { font-size:13px; font-weight:600; line-height:1.3; }
+.user-role { font-size:11px; color:var(--text3); }
+.user-logout {
+  margin-right:auto; background:none; border:none;
+  color:var(--text3); cursor:pointer; font-size:14px; padding:4px;
+  transition:color 0.2s;
+}
+.user-logout:hover { color:var(--red); }
+
+.role-toggle {
+  margin:0 12px 12px;
+  background:var(--bg3); border:1px solid var(--border);
+  border-radius:var(--radius2); padding:3px; display:flex; gap:3px;
+}
+.role-btn {
+  flex:1; padding:7px 4px; border-radius:7px; border:none;
+  background:transparent; color:var(--text2); font-family:var(--font);
+  font-size:12px; font-weight:600; cursor:pointer; transition:all 0.2s;
+}
+.role-btn.active { background:var(--accent); color:#fff; box-shadow:0 0 12px var(--accent-glow); }
+
+nav { flex:1; padding:4px 10px; overflow-y:auto; }
+.nav-section { margin-bottom:16px; }
+.nav-section-label {
+  font-size:10px; font-weight:700; color:var(--text3);
+  letter-spacing:0.1em; text-transform:uppercase;
+  padding:0 8px; margin-bottom:4px;
+}
+.nav-item {
+  display:flex; align-items:center; gap:9px;
+  padding:9px 8px; border-radius:var(--radius2);
+  cursor:pointer; transition:all 0.2s;
+  color:var(--text2); font-size:13.5px; font-weight:500;
+  border:1px solid transparent; margin-bottom:1px;
+  position:relative;
+}
+.nav-item:hover { background:var(--surface); color:var(--text); }
+.nav-item.active {
+  background:var(--accent-glow2); color:var(--accent2);
+  border-color:rgba(59,130,246,0.3);
+}
+.nav-item.active::before {
+  content:''; position:absolute; right:0; top:20%; bottom:20%;
+  width:3px; background:var(--accent); border-radius:2px 0 0 2px;
+}
+.nav-icon { font-size:15px; flex-shrink:0; }
+.nav-badge {
+  margin-right:auto; background:var(--red); color:#fff;
+  font-size:10px; font-weight:700; padding:2px 6px; border-radius:10px;
+  min-width:18px; text-align:center;
+}
+.nav-badge.info { background:var(--accent); }
+
+.sidebar-bottom {
+  padding:12px; border-top:1px solid var(--border);
+  display:flex; gap:8px; align-items:center;
+}
+.notif-btn {
+  position:relative; padding:8px 10px;
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:var(--radius2); cursor:pointer; font-size:15px;
+  transition:all 0.2s; color:var(--text2);
+}
+.notif-btn:hover { border-color:var(--accent); color:var(--text); }
+.notif-dot {
+  position:absolute; top:5px; left:5px;
+  width:8px; height:8px; background:var(--red);
+  border-radius:50%; border:2px solid var(--bg2);
+  animation:pulse 2s infinite;
+}
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.6;transform:scale(0.9)} }
+.tour-btn {
+  flex:1; padding:8px; background:var(--surface);
+  border:1px solid var(--border); border-radius:var(--radius2);
+  color:var(--text2); font-family:var(--font); font-size:12px;
+  font-weight:600; cursor:pointer; transition:all 0.2s;
+}
+.tour-btn:hover { border-color:var(--accent); color:var(--accent2); }
+
+/* ── MAIN ── */
+.main { flex:1; margin-right:232px; display:flex; flex-direction:column; min-height:100vh; }
+
+.topbar {
+  background:var(--bg2); border-bottom:1px solid var(--border);
+  padding:12px 24px; display:flex; align-items:center; gap:14px;
+  position:sticky; top:0; z-index:50;
+  backdrop-filter:blur(12px);
+}
+.topbar-title { font-size:18px; font-weight:800; flex:1; letter-spacing:-0.01em; }
+.search-wrap {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:var(--radius2); padding:7px 12px;
+  display:flex; align-items:center; gap:8px; width:240px;
+  transition:border-color 0.2s, box-shadow 0.2s;
+}
+.search-wrap:focus-within { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-glow); }
+.search-wrap input {
+  background:none; border:none; outline:none;
+  color:var(--text); font-family:var(--font); font-size:13px; width:100%;
+}
+.search-wrap input::placeholder { color:var(--text3); }
+.btn {
+  display:inline-flex; align-items:center; gap:6px;
+  padding:8px 15px; border-radius:var(--radius2); border:none;
+  font-family:var(--font); font-size:13px; font-weight:600;
+  cursor:pointer; transition:all 0.2s; white-space:nowrap;
+}
+.btn-primary { background:var(--accent); color:#fff; box-shadow:0 0 14px var(--accent-glow); }
+.btn-primary:hover { background:var(--accent2); transform:translateY(-1px); }
+.btn-ghost { background:transparent; color:var(--text2); border:1px solid var(--border); }
+.btn-ghost:hover { border-color:var(--accent); color:var(--accent2); }
+.btn-success { background:var(--green); color:#fff; }
+.btn-success:hover { filter:brightness(1.1); }
+.btn-danger { background:var(--red); color:#fff; }
+.btn-danger:hover { filter:brightness(1.1); }
+.btn-warn { background:var(--yellow); color:#000; }
+.btn-sm { padding:5px 10px; font-size:12px; }
+
+/* ── PAGES ── */
+.page { padding:24px; display:none; }
+.page.active { display:block; animation:pageIn 0.35s cubic-bezier(.16,1,.3,1); }
+@keyframes pageIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:none} }
+.page-header { margin-bottom:22px; display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; gap:12px; }
+.page-title { font-size:22px; font-weight:800; letter-spacing:-0.02em; margin-bottom:3px; }
+.page-sub { font-size:13px; color:var(--text3); }
+
+/* ── KPI CARDS ── */
+.kpi-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:24px; }
+.kpi-card {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:var(--radius); padding:18px 20px;
+  position:relative; overflow:hidden; cursor:default;
+  transition:transform 0.2s, border-color 0.2s;
+}
+.kpi-card:hover { transform:translateY(-3px); border-color:var(--border2); }
+.kpi-accent-bar {
+  position:absolute; top:0; left:0; right:0; height:3px;
+  border-radius:var(--radius) var(--radius) 0 0;
+}
+.kpi-label { font-size:11px; color:var(--text2); font-weight:700; text-transform:uppercase; letter-spacing:0.06em; margin-bottom:10px; }
+.kpi-value { font-size:34px; font-weight:800; letter-spacing:-0.03em; margin-bottom:5px; line-height:1; }
+.kpi-delta { font-size:12px; color:var(--text3); }
+
+/* ── TABLE ── */
+.table-wrap {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:var(--radius); overflow:hidden;
+}
+.table-top {
+  padding:14px 18px; border-bottom:1px solid var(--border);
+  display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+}
+.table-top-title { font-size:14px; font-weight:700; flex:1; }
+.filter-pills { display:flex; gap:5px; flex-wrap:wrap; }
+.pill {
+  padding:5px 11px; border-radius:20px; font-size:12px; font-weight:600;
+  cursor:pointer; border:1px solid var(--border); background:transparent;
+  color:var(--text2); font-family:var(--font); transition:all 0.2s;
+}
+.pill:hover { border-color:var(--accent); color:var(--accent2); }
+.pill.active { background:var(--accent-glow); border-color:var(--accent); color:var(--accent2); }
+table { width:100%; border-collapse:collapse; }
+thead th {
+  padding:10px 14px; text-align:right;
+  font-size:10.5px; font-weight:700; color:var(--text3);
+  text-transform:uppercase; letter-spacing:0.07em;
+  border-bottom:1px solid var(--border); background:var(--bg3);
+}
+tbody tr { border-bottom:1px solid var(--border); transition:background 0.15s; cursor:pointer; }
+tbody tr:hover { background:var(--surface2); }
+tbody tr:last-child { border-bottom:none; }
+td { padding:13px 14px; font-size:13px; vertical-align:middle; }
+.td-id { font-family:var(--mono); font-size:11px; color:var(--text3); }
+.td-title { font-weight:600; }
+.td-sub { font-size:11px; color:var(--text3); margin-top:2px; }
+.amount-text { font-family:var(--mono); font-weight:700; }
+
+/* ── BADGES ── */
+.badge {
+  display:inline-flex; align-items:center; gap:4px;
+  padding:3px 9px; border-radius:20px;
+  font-size:11px; font-weight:700; white-space:nowrap; border:1px solid;
+}
+.b-draft { background:var(--bg3); color:var(--text2); border-color:var(--border); }
+.b-submitted { background:var(--purple-dim); color:var(--purple); border-color:var(--purple); }
+.b-review { background:var(--accent-glow); color:var(--accent2); border-color:var(--accent); }
+.b-clarify { background:var(--orange-dim); color:var(--orange); border-color:var(--orange); }
+.b-approved { background:var(--green-dim); color:var(--green); border-color:var(--green); }
+.b-rejected { background:var(--red-dim); color:var(--red); border-color:var(--red); }
+
+/* ── SLA BAR ── */
+.sla-wrap { display:flex; align-items:center; gap:7px; min-width:130px; }
+.sla-track { flex:1; height:5px; background:var(--bg3); border-radius:3px; overflow:hidden; }
+.sla-fill { height:100%; border-radius:3px; transition:width 0.8s ease; }
+.sla-label { font-size:10px; font-family:var(--mono); font-weight:700; white-space:nowrap; }
+.sla-ok .sla-fill { background:var(--green); }
+.sla-ok .sla-label { color:var(--green); }
+.sla-warn .sla-fill { background:var(--yellow); }
+.sla-warn .sla-label { color:var(--yellow); }
+.sla-over .sla-fill { background:var(--red); box-shadow:0 0 6px var(--red); }
+.sla-over .sla-label { color:var(--red); animation:blink 1.4s infinite; }
+@keyframes blink { 0%,100%{opacity:1}50%{opacity:0.4} }
+.p-high { color:var(--red); }
+.p-med { color:var(--yellow); }
+.p-low { color:var(--text3); }
+
+/* ── FORM ── */
+.form-grid { display:grid; grid-template-columns:1fr 1fr; gap:18px; max-width:920px; }
+.fg { display:flex; flex-direction:column; gap:7px; }
+.fg.full { grid-column:1/-1; }
+.fg label { font-size:11.5px; font-weight:700; color:var(--text2); text-transform:uppercase; letter-spacing:0.05em; }
+.fg label .req { color:var(--red); }
+.fi {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:var(--radius2); padding:10px 13px;
+  color:var(--text); font-family:var(--font); font-size:14px;
+  outline:none; transition:border-color 0.2s, box-shadow 0.2s; width:100%;
+}
+.fi:focus { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-glow); }
+.fi::placeholder { color:var(--text3); }
+textarea.fi { resize:vertical; min-height:90px; }
+select.fi { cursor:pointer; }
+
+.file-zone {
+  border:2px dashed var(--border2); border-radius:var(--radius);
+  padding:28px; text-align:center; cursor:pointer; transition:all 0.2s;
+  background:var(--bg3);
+}
+.file-zone:hover { border-color:var(--accent); background:var(--accent-glow2); }
+.file-zone-icon { font-size:28px; margin-bottom:8px; }
+.file-zone-text { font-size:13px; color:var(--text2); }
+.file-zone-sub { font-size:11px; color:var(--text3); margin-top:3px; }
+.file-list { margin-top:10px; display:flex; flex-direction:column; gap:5px; }
+.file-item {
+  display:flex; align-items:center; gap:9px; padding:7px 11px;
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:var(--radius2); font-size:12px;
+}
+.file-item-name { flex:1; color:var(--text); }
+.file-item-size { color:var(--text3); font-family:var(--mono); font-size:11px; }
+.file-item-rm { color:var(--red); cursor:pointer; padding:0 4px; font-size:16px; line-height:1; }
+
+/* ── REVIEW ── */
+.review-layout { display:grid; grid-template-columns:1fr 340px; gap:18px; }
+.rv-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; }
+.rv-card + .rv-card { margin-top:14px; }
+.rv-card-hd {
+  padding:14px 18px; border-bottom:1px solid var(--border);
+  display:flex; align-items:center; gap:10px;
+}
+.rv-card-title { font-size:14px; font-weight:700; flex:1; }
+.rv-body { padding:18px; }
+.detail-row { display:flex; gap:12px; padding:10px 0; border-bottom:1px solid var(--border); }
+.detail-row:last-child { border-bottom:none; }
+.detail-label { font-size:11px; color:var(--text3); font-weight:700; width:120px; flex-shrink:0; text-transform:uppercase; letter-spacing:0.04em; padding-top:2px; }
+.detail-val { font-size:13.5px; color:var(--text); }
+
+/* ── TIMELINE ── */
+.timeline { padding:18px; display:flex; flex-direction:column; gap:0; }
+.tl-item { display:flex; gap:12px; padding-bottom:18px; position:relative; }
+.tl-item::before { content:''; position:absolute; right:11px; top:22px; bottom:0; width:2px; background:var(--border); }
+.tl-item:last-child::before { display:none; }
+.tl-dot {
+  width:24px; height:24px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  font-size:10px; flex-shrink:0; position:relative; z-index:1;
+  border:2px solid;
+}
+.tl-dot.ok { background:var(--green-dim); border-color:var(--green); color:var(--green); }
+.tl-dot.act { background:var(--accent-glow); border-color:var(--accent); color:var(--accent2); }
+.tl-dot.warn { background:var(--yellow-dim); border-color:var(--yellow); color:var(--yellow); }
+.tl-content { flex:1; }
+.tl-title { font-size:13px; font-weight:600; }
+.tl-date { font-size:10px; color:var(--text3); margin-top:1px; font-family:var(--mono); }
+.tl-note { font-size:12px; color:var(--text2); margin-top:6px; background:var(--bg3); padding:7px 10px; border-radius:6px; border-right:2px solid var(--accent); }
+
+/* ── ACTION SECTION ── */
+.action-sec { padding:16px 18px; border-top:1px solid var(--border); }
+.action-sec-title { font-size:10px; font-weight:700; color:var(--text3); text-transform:uppercase; letter-spacing:0.08em; margin-bottom:10px; }
+.action-btns { display:flex; flex-direction:column; gap:7px; }
+.clarify-box { display:none; flex-direction:column; gap:7px; margin-top:8px; }
+.clarify-box.show { display:flex; }
+
+/* ── DASHBOARD ── */
+.dash-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:20px; }
+.dash-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; }
+.dash-hd { padding:14px 18px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+.dash-title { font-size:13px; font-weight:700; }
+.dash-body { padding:18px; }
+
+.bar-chart { display:flex; flex-direction:column; gap:12px; }
+.bar-row { display:flex; align-items:center; gap:10px; }
+.bar-label { font-size:11px; color:var(--text2); width:115px; flex-shrink:0; text-align:right; }
+.bar-track { flex:1; height:24px; background:var(--bg3); border-radius:6px; overflow:hidden; }
+.bar-fill { height:100%; border-radius:6px; display:flex; align-items:center; padding-right:9px; font-size:11px; font-weight:700; color:rgba(255,255,255,0.85); transition:width 1.2s cubic-bezier(.16,1,.3,1); }
+.bar-n { font-size:11px; color:var(--text2); font-family:var(--mono); width:24px; text-align:center; }
+
+.donut-wrap { display:flex; align-items:center; gap:20px; }
+.donut { position:relative; width:110px; height:110px; flex-shrink:0; }
+.donut svg { transform:rotate(-90deg); }
+.donut-center { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); text-align:center; }
+.donut-val { font-size:20px; font-weight:800; }
+.donut-lbl { font-size:10px; color:var(--text3); }
+.legend { display:flex; flex-direction:column; gap:7px; flex:1; }
+.leg-item { display:flex; align-items:center; gap:7px; font-size:12px; }
+.leg-dot { width:9px; height:9px; border-radius:50%; flex-shrink:0; }
+.leg-name { color:var(--text2); flex:1; }
+.leg-val { font-family:var(--mono); font-weight:700; }
+
+.alert-list { display:flex; flex-direction:column; gap:7px; }
+.alert-item {
+  display:flex; align-items:center; gap:10px; padding:11px 13px;
+  border-radius:var(--radius2); border:1px solid; cursor:pointer;
+  transition:transform 0.2s;
+}
+.alert-item:hover { transform:translateX(-2px); }
+.alert-item.r { background:var(--red-dim); border-color:var(--red); }
+.alert-item.y { background:var(--yellow-dim); border-color:var(--yellow); }
+.alert-icon { font-size:16px; flex-shrink:0; }
+.alert-info { flex:1; }
+.alert-name { font-size:12.5px; font-weight:600; }
+.alert-days { font-size:11px; font-family:var(--mono); margin-top:1px; opacity:0.8; }
+.alert-item.r .alert-name, .alert-item.r .alert-days { color:var(--red); }
+.alert-item.y .alert-name, .alert-item.y .alert-days { color:var(--yellow); }
+
+/* ── AI PAGE ── */
+.ai-page { height:calc(100vh - 57px); display:flex; flex-direction:column; }
+.ai-hd {
+  padding:16px 24px; border-bottom:1px solid var(--border);
+  display:flex; align-items:center; gap:14px; background:var(--bg2);
+  flex-shrink:0;
+}
+.ai-av {
+  width:42px; height:42px; border-radius:50%;
+  background:linear-gradient(135deg,var(--accent),var(--purple));
+  display:flex; align-items:center; justify-content:center; font-size:18px;
+  box-shadow:0 0 22px var(--accent-glow); animation:aiGlow 3s infinite;
+}
+@keyframes aiGlow { 0%,100%{box-shadow:0 0 22px var(--accent-glow)} 50%{box-shadow:0 0 35px rgba(59,130,246,0.3)} }
+.ai-hd-info .ai-name { font-size:15px; font-weight:700; }
+.ai-status { font-size:11px; color:var(--green); display:flex; align-items:center; gap:4px; }
+.ai-status-dot { width:5px; height:5px; background:var(--green); border-radius:50%; }
+.ai-msgs { flex:1; overflow-y:auto; padding:20px 24px; display:flex; flex-direction:column; gap:14px; }
+.ai-msg { display:flex; gap:10px; max-width:78%; animation:msgIn 0.3s cubic-bezier(.16,1,.3,1); }
+@keyframes msgIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:none} }
+.ai-msg.user { align-self:flex-end; flex-direction:row-reverse; }
+.msg-av {
+  width:30px; height:30px; border-radius:50%; flex-shrink:0;
+  display:flex; align-items:center; justify-content:center; font-size:13px;
+}
+.ai-msg.bot .msg-av { background:linear-gradient(135deg,var(--accent),var(--purple)); }
+.ai-msg.user .msg-av { background:var(--surface2); border:1px solid var(--border); }
+.msg-bubble {
+  padding:11px 15px; border-radius:14px;
+  font-size:13.5px; line-height:1.6;
+}
+.ai-msg.bot .msg-bubble {
+  background:var(--surface); border:1px solid var(--border);
+  border-top-right-radius:4px;
+}
+.ai-msg.user .msg-bubble { background:var(--accent); color:#fff; border-top-left-radius:4px; }
+.ai-suggestions { display:flex; flex-wrap:wrap; gap:5px; margin-top:9px; }
+.ai-sug {
+  padding:5px 11px; background:var(--bg3);
+  border:1px solid var(--border); border-radius:20px;
+  font-size:12px; color:var(--text2); cursor:pointer;
+  font-family:var(--font); transition:all 0.2s;
+}
+.ai-sug:hover { border-color:var(--accent); color:var(--accent2); background:var(--accent-glow2); }
+.typing-indicator { display:none; }
+.typing-indicator.show { display:flex; gap:10px; align-items:center; }
+.typing-dots { display:flex; gap:4px; }
+.typing-dot {
+  width:7px; height:7px; background:var(--text3); border-radius:50%;
+  animation:bounce 1.2s infinite;
+}
+.typing-dot:nth-child(2){animation-delay:0.2s}
+.typing-dot:nth-child(3){animation-delay:0.4s}
+@keyframes bounce { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-8px)} }
+.ai-input-bar {
+  padding:14px 24px; border-top:1px solid var(--border);
+  background:var(--bg2); flex-shrink:0;
+}
+.ai-input-wrap {
+  display:flex; gap:9px;
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:24px; padding:6px 6px 6px 16px;
+  transition:border-color 0.2s, box-shadow 0.2s;
+}
+.ai-input-wrap:focus-within { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-glow); }
+.ai-inp {
+  flex:1; background:none; border:none; outline:none;
+  color:var(--text); font-family:var(--font); font-size:14px; padding:6px 0;
+}
+.ai-inp::placeholder { color:var(--text3); }
+.ai-send {
+  width:36px; height:36px; border-radius:50%; background:var(--accent);
+  border:none; cursor:pointer; display:flex; align-items:center;
+  justify-content:center; font-size:15px; transition:all 0.2s; flex-shrink:0; color:#fff;
+}
+.ai-send:hover { background:var(--accent2); transform:scale(1.06); }
+
+/* ── NOTIFICATIONS PANEL ── */
+.notif-backdrop {
+  position:fixed; inset:0; z-index:299;
+  display:none;
+}
+.notif-backdrop.open { display:block; }
+.notif-panel {
+  position:fixed; top:0; right:-340px; bottom:0; width:320px;
+  background:var(--bg2); border-left:1px solid var(--border);
+  z-index:300; 
+  transition:right 0.3s cubic-bezier(.16,1,.3,1);
+  display:flex; flex-direction:column;
+}
+.notif-panel.open { right:0; box-shadow:var(--shadow); }
+.notif-panel-hd { padding:18px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+.notif-panel-title { font-size:15px; font-weight:700; }
+.notif-list { flex:1; overflow-y:auto; padding:10px; }
+.notif-item {
+  padding:11px 13px; border-radius:var(--radius2); border:1px solid var(--border);
+  margin-bottom:7px; cursor:pointer; transition:all 0.2s;
+}
+.notif-item:hover { border-color:var(--accent); background:var(--surface2); transform:translateX(-2px); }
+.notif-item.unread { border-right:3px solid var(--accent); }
+.notif-title { font-size:12.5px; font-weight:600; margin-bottom:3px; }
+.notif-body { font-size:12px; color:var(--text2); }
+.notif-time { font-size:10px; color:var(--text3); margin-top:5px; font-family:var(--mono); }
+
+/* ── MODAL ── */
+.modal-overlay {
+  position:fixed; inset:0; background:rgba(7,11,20,0.7);
+  z-index:600; display:none; align-items:center; justify-content:center;
+  backdrop-filter:blur(6px);
+}
+.modal-overlay.open { display:flex; }
+.modal {
+  background:var(--surface); border:1px solid var(--border2);
+  border-radius:var(--radius); width:480px; max-width:90vw;
+  animation:popIn 0.3s cubic-bezier(.16,1,.3,1); box-shadow:var(--shadow);
+  position:relative; overflow:hidden;
+}
+.modal::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; background:linear-gradient(90deg,var(--accent),var(--purple)); }
+.modal-hd { padding:18px 20px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+.modal-title { font-size:15px; font-weight:700; }
+.modal-x { background:none; border:none; color:var(--text2); cursor:pointer; font-size:18px; padding:4px 8px; }
+.modal-body { padding:18px 20px; }
+.modal-footer { padding:14px 20px; border-top:1px solid var(--border); display:flex; justify-content:flex-end; gap:8px; }
+
+/* ── TOASTS ── */
+.toast-cont { position:fixed; bottom:20px; left:20px; z-index:700; display:flex; flex-direction:column; gap:7px; }
+.toast {
+  background:var(--surface2); border:1px solid var(--border2);
+  border-radius:var(--radius2); padding:11px 14px;
+  display:flex; align-items:center; gap:9px;
+  font-size:13px; font-weight:500; box-shadow:var(--shadow);
+  animation:toastIn 0.35s cubic-bezier(.16,1,.3,1); min-width:260px;
+}
+@keyframes toastIn { from{opacity:0;transform:translateX(-20px)} to{opacity:1;transform:none} }
+.toast.s { border-right:3px solid var(--green); }
+.toast.e { border-right:3px solid var(--red); }
+.toast.i { border-right:3px solid var(--accent); }
+
+/* ── VIEW TOGGLE ── */
+.view-toggle-btn {
+  padding:7px 14px; background:transparent; border:none;
+  color:var(--text3); font-family:var(--font); font-size:12px;
+  font-weight:600; cursor:pointer; transition:all 0.2s;
+}
+.view-toggle-btn.active { background:var(--accent); color:#fff; }
+.view-toggle-btn:first-child { border-radius:var(--radius2) 0 0 var(--radius2); }
+.view-toggle-btn:last-child { border-radius:0 var(--radius2) var(--radius2) 0; }
+
+/* ── KANBAN BOARD ── */
+.kanban-board {
+  display:flex; gap:14px; overflow-x:auto; padding-bottom:12px;
+  align-items:flex-start;
+}
+.kanban-board::-webkit-scrollbar { height:5px; }
+.kanban-col {
+  flex-shrink:0; width:240px;
+  background:var(--bg3); border:1px solid var(--border);
+  border-radius:var(--radius); overflow:hidden;
+}
+.kanban-col-hd {
+  padding:12px 14px; border-bottom:1px solid var(--border);
+  display:flex; align-items:center; gap:8px;
+  position:sticky; top:0; background:var(--bg3);
+}
+.kanban-col-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+.kanban-col-name { font-size:12px; font-weight:700; flex:1; }
+.kanban-col-count {
+  background:var(--surface2); color:var(--text3);
+  font-size:10px; font-weight:700; padding:2px 7px;
+  border-radius:10px; font-family:var(--mono);
+}
+.kanban-cards { padding:8px; display:flex; flex-direction:column; gap:7px; min-height:60px; }
+.kanban-card {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:var(--radius2); padding:12px;
+  cursor:pointer; transition:all 0.2s;
+  position:relative; overflow:hidden;
+}
+.kanban-card:hover {
+  border-color:var(--border2); transform:translateY(-2px);
+  box-shadow:0 4px 16px rgba(0,0,0,0.3);
+}
+.kanban-card-accent {
+  position:absolute; top:0; left:0; right:0; height:2px;
+}
+.kanban-card-id { font-family:var(--mono); font-size:10px; color:var(--text3); margin-bottom:5px; }
+.kanban-card-title { font-size:13px; font-weight:600; color:var(--text); margin-bottom:8px; line-height:1.35; }
+.kanban-card-meta { display:flex; align-items:center; justify-content:space-between; }
+.kanban-card-amount { font-family:var(--mono); font-size:11px; font-weight:700; color:var(--green); }
+.kanban-card-sla { font-size:10px; font-family:var(--mono); font-weight:700; }
+.kanban-card-footer { margin-top:8px; padding-top:8px; border-top:1px solid var(--border); display:flex; align-items:center; gap:6px; }
+.kanban-card-advisor { font-size:11px; color:var(--text3); flex:1; }
+.kanban-card-pri { font-size:12px; }
+.kanban-empty { padding:20px 10px; text-align:center; color:var(--text3); font-size:12px; }
+
+/* ── CARD DETAIL PANEL ── */
+.card-detail-overlay {
+  position:fixed; inset:0; background:rgba(7,11,20,0.7);
+  z-index:500; display:none; align-items:flex-start; justify-content:flex-end;
+  backdrop-filter:blur(4px);
+}
+.card-detail-overlay.open { display:flex; }
+.card-detail-panel {
+  width:min(860px,95vw); height:100vh; background:var(--bg2);
+  border-right:1px solid var(--border2); display:flex; flex-direction:column;
+  box-shadow:-8px 0 40px rgba(0,0,0,0.5);
+  animation:slideIn 0.3s cubic-bezier(.16,1,.3,1);
+}
+@keyframes slideIn { from{transform:translateX(40px);opacity:0} to{transform:none;opacity:1} }
+.card-detail-hd {
+  padding:16px 20px; border-bottom:1px solid var(--border);
+  display:flex; align-items:center; gap:10px; flex-shrink:0;
+  background:var(--bg3);
+}
+.card-detail-body {
+  flex:1; overflow:hidden; display:grid;
+  grid-template-columns:1fr 300px;
+}
+.card-detail-left {
+  padding:20px; overflow-y:auto; border-left:1px solid var(--border);
+}
+.card-detail-right { padding:16px; overflow-y:auto; background:var(--bg3); }
+
+/* ── MISC ── */
+.empty { text-align:center; padding:50px 20px; color:var(--text3); }
+.empty-icon { font-size:40px; margin-bottom:10px; }
+.empty-title { font-size:15px; font-weight:600; color:var(--text2); margin-bottom:5px; }
+.divider { height:1px; background:var(--border); margin:16px 0; }
+.sec-title { font-size:13px; font-weight:700; margin-bottom:10px; display:flex; align-items:center; gap:7px; }
+@media(max-width:900px){
+  .kpi-grid{grid-template-columns:1fr 1fr}
+  .review-layout{grid-template-columns:1fr}
+  .dash-grid{grid-template-columns:1fr}
+  .form-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="bg-grid"></div>
+<div class="bg-glow"></div>
+
+<!-- ══════════════ LOGIN ══════════════ -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="login-logo-icon">⚡</div>
+      <div class="login-logo-text">Pay<span>Flow</span></div>
+    </div>
+    <div class="login-title">ברוך הבא למערכת</div>
+    <div class="login-sub">מערכת ניהול דרישות תשלום — ארגון ציבורי</div>
+    <div class="login-roles">
+      <div class="login-role-card selected" onclick="selectRole('advisor',this)">
+        <div class="role-check">✓</div>
+        <div class="role-icon">💼</div>
+        <div class="role-name">יועץ חיצוני</div>
+        <div class="role-desc">הגשת בקשות ומעקב</div>
+      </div>
+      <div class="login-role-card" onclick="selectRole('org',this)">
+        <div class="role-check">✓</div>
+        <div class="role-icon">🏛️</div>
+        <div class="role-name">עובד ארגון</div>
+        <div class="role-desc">טיפול ואישור בקשות</div>
+      </div>
+    </div>
+    <button class="login-btn" onclick="doLogin()">כניסה למערכת ←</button>
+  </div>
+</div>
+
+<!-- ══════════════ TOUR ══════════════ -->
+<div id="tour-overlay"></div>
+<div class="tour-spotlight" id="tour-spotlight" style="display:none"></div>
+<div class="tour-popup" id="tour-popup" style="display:none">
+  <div class="tour-step-count" id="tour-step-count"></div>
+  <div class="tour-title" id="tour-title"></div>
+  <div class="tour-body" id="tour-body"></div>
+  <div class="tour-btns">
+    <div>
+      <span class="tour-skip" onclick="endTour()">דלג על הסיור</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <div class="tour-dots" id="tour-dots"></div>
+      <button class="tour-btn-next" id="tour-next-btn" onclick="nextTourStep()">הבא ←</button>
+    </div>
+  </div>
+</div>
+
+
+
+<!-- ══════════════ APP ══════════════ -->
+<div id="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-icon">⚡</div>
+      <div class="sidebar-logo-text">Pay<span>Flow</span></div>
+    </div>
+    <div class="user-card">
+      <div class="user-avatar" id="user-av">של</div>
+      <div>
+        <div class="user-name" id="user-name">ד"ר שרה לוי</div>
+        <div class="user-role" id="user-role">יועץ חיצוני</div>
+      </div>
+      <button class="user-logout" title="התנתק" onclick="logout()">⇦</button>
+    </div>
+    <div class="role-toggle">
+      <button class="role-btn active" onclick="setRole('advisor',this)">יועץ</button>
+      <button class="role-btn" onclick="setRole('org',this)">ארגון</button>
+    </div>
+    <nav>
+      <div class="nav-section">
+        <div class="nav-section-label">ניווט ראשי</div>
+        <div class="nav-item active" id="nav-list" onclick="showPage('list')">
+          <span class="nav-icon">📋</span> רשימת בקשות
+          <span class="nav-badge info" id="nb-total">12</span>
+        </div>
+        <div class="nav-item" id="nav-new" onclick="showPage('new')">
+          <span class="nav-icon">➕</span> בקשה חדשה
+        </div>
+        <div class="nav-item" id="nav-review" onclick="showPage('review')">
+          <span class="nav-icon">🔍</span> טיפול ואישור
+          <span class="nav-badge" id="nb-pending">3</span>
+        </div>
+        <div class="nav-item" id="nav-dash" onclick="showPage('dashboard')">
+          <span class="nav-icon">📊</span> דשבורד SLA
+        </div>
+        <div class="nav-item" id="nav-ai" onclick="showPage('ai')">
+          <span class="nav-icon">🤖</span> עוזר AI
+        </div>
+      </div>
+    </nav>
+    <div class="sidebar-bottom">
+      <button class="notif-btn" onclick="toggleNotif()" id="notif-btn">
+        🔔<div class="notif-dot"></div>
+      </button>
+      <button class="tour-btn" onclick="startTour()">🗺️ סיור</button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-title" id="page-title">רשימת בקשות</div>
+      <div class="search-wrap">
+        <span style="color:var(--text3)">🔎</span>
+        <input type="text" placeholder="חיפוש..." id="search-inp" oninput="filterReqs()">
+      </div>
+      <button class="btn btn-primary" id="new-btn" onclick="showPage('new')">➕ בקשה חדשה</button>
+    </div>
+
+    <!-- PAGE: LIST -->
+    <div class="page active" id="page-list">
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-accent-bar" style="background:var(--accent)"></div>
+          <div class="kpi-label">סה"כ בקשות</div>
+          <div class="kpi-value" style="color:var(--accent2)" id="kpi-total">0</div>
+          <div class="kpi-delta">↑ 3 השבוע</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-accent-bar" style="background:var(--green)"></div>
+          <div class="kpi-label">אושרו לתשלום</div>
+          <div class="kpi-value" style="color:var(--green)" id="kpi-approved">0</div>
+          <div class="kpi-delta" id="kpi-sum">₪0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-accent-bar" style="background:var(--yellow)"></div>
+          <div class="kpi-label">ממתינות לטיפול</div>
+          <div class="kpi-value" style="color:var(--yellow)" id="kpi-pending">0</div>
+          <div class="kpi-delta">ממוצע 34 ימים</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-accent-bar" style="background:var(--red)"></div>
+          <div class="kpi-label">חריגות SLA</div>
+          <div class="kpi-value" style="color:var(--red)" id="kpi-sla">0</div>
+          <div class="kpi-delta">⚠️ דורש טיפול</div>
+        </div>
+      </div>
+      <div class="table-wrap" id="nav-table">
+        <div class="table-top">
+          <div class="table-top-title">📋 בקשות תשלום</div>
+          <div class="filter-pills">
+            <button class="pill active" onclick="setFilter('all',this)">הכל</button>
+            <button class="pill" onclick="setFilter('draft',this)">טיוטה</button>
+            <button class="pill" onclick="setFilter('submitted',this)">הוגש</button>
+            <button class="pill" onclick="setFilter('review',this)">בבדיקה</button>
+            <button class="pill" onclick="setFilter('clarify',this)">להבהרה</button>
+            <button class="pill" onclick="setFilter('approved',this)">אושר</button>
+          </div>
+        </div>
+        <table>
+          <thead><tr>
+            <th>מ"ס</th><th>שם הבקשה</th><th>יחידה / יועץ</th><th>סכום</th>
+            <th>תאריך</th><th>סטטוס</th><th>SLA</th><th>דחיפות</th><th>פעולות</th>
+          </tr></thead>
+          <tbody id="reqs-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- PAGE: NEW -->
+    <div class="page" id="page-new">
+      <div class="page-header">
+        <div><div class="page-title">📝 הגשת בקשה חדשה</div><div class="page-sub">מלא את כל הפרטים הנדרשים</div></div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-ghost" onclick="saveDraft()">💾 שמור טיוטה</button>
+          <button class="btn btn-primary" onclick="submitReq()">📤 הגש בקשה</button>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="fg full"><label>שם הפרויקט / תיאור השירות <span class="req">*</span></label><input type="text" class="fi" id="f-title" placeholder="לדוגמה: ייעוץ אסטרטגי לפרויקט תחבורה"></div>
+        <div class="fg"><label>יחידה ארגונית <span class="req">*</span></label><select class="fi" id="f-unit"><option value="">— בחר יחידה —</option><option>תכנון עירוני</option><option>תשתיות ותחבורה</option><option>מינהל מקרקעין</option><option>כספים וחשבות</option><option>פיתוח כלכלי</option><option>חינוך ורווחה</option></select></div>
+        <div class="fg"><label>מספר פרויקט / חוזה <span class="req">*</span></label><input type="text" class="fi" id="f-proj" placeholder="PROJ-2026-XXX"></div>
+        <div class="fg"><label>סכום לתשלום (₪) <span class="req">*</span></label><input type="number" class="fi" id="f-amount" placeholder="0"></div>
+        <div class="fg"><label>תקופת ביצוע</label><input type="text" class="fi" id="f-period" placeholder="01/01/2026 – 31/03/2026"></div>
+        <div class="fg"><label>דחיפות</label><select class="fi" id="f-priority"><option value="low">🟢 רגיל</option><option value="med">🟡 בינוני</option><option value="high">🔴 דחוף</option></select></div>
+        <div class="fg full"><label>פירוט הביצוע <span class="req">*</span></label><textarea class="fi" id="f-desc" placeholder="תאר בפירוט את הפעילות שבוצעה, התוצרים שהוגשו ואבני הדרך שהושלמו..."></textarea></div>
+        <div class="fg"><label>איש קשר בארגון</label><input type="text" class="fi" id="f-contact" placeholder="שם מלא"></div>
+        <div class="fg"><label>אסמכתה / מספר הזמנה</label><input type="text" class="fi" id="f-po" placeholder="PO-XXXX"></div>
+        <div class="fg full"><label>העלאת מסמכים <span class="req">*</span></label>
+          <div class="file-zone" onclick="fakeUpload()"><div class="file-zone-icon">📎</div><div class="file-zone-text">גרור קבצים לכאן או לחץ להעלאה</div><div class="file-zone-sub">PDF, Word, Excel • עד 25MB לקובץ</div></div>
+          <div class="file-list" id="file-list"></div>
+        </div>
+        <div class="fg full"><label>הערות נוספות</label><textarea class="fi" id="f-notes" placeholder="מידע נוסף, הערות..." style="min-height:65px"></textarea></div>
+      </div>
+    </div>
+
+    <!-- PAGE: REVIEW -->
+    <div class="page" id="page-review">
+      <div class="page-header">
+        <div><div class="page-title">🔍 טיפול ואישור בקשות</div><div class="page-sub">לחץ על בקשה לצפייה וביצוע פעולות</div></div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <div style="display:flex;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius2);overflow:hidden">
+            <button class="view-toggle-btn active" id="vt-board" onclick="setViewMode('board')">⬛ לוח</button>
+            <button class="view-toggle-btn" id="vt-list" onclick="setViewMode('list')">☰ רשימה</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOARD VIEW (Monday-style kanban) -->
+      <div id="rv-board-view">
+        <div class="kanban-board" id="kanban-board"></div>
+      </div>
+
+      <!-- LIST VIEW + detail panel -->
+      <div id="rv-list-view" style="display:none">
+        <div style="max-width:360px;margin-bottom:16px">
+          <select class="fi" id="rv-select" onchange="loadRv()"><option value="">— בחר בקשה —</option></select>
+        </div>
+        <div id="rv-content" style="display:none">
+          <div class="review-layout">
+            <div>
+              <div class="rv-card">
+                <div class="rv-card-hd"><span style="font-size:18px">📄</span><div class="rv-card-title" id="rv-title">—</div><div id="rv-badge"></div></div>
+                <div class="rv-body" id="rv-details"></div>
+              </div>
+              <div class="rv-card" style="margin-top:14px">
+                <div class="rv-card-hd"><div class="rv-card-title">🕐 היסטוריית שינויים</div></div>
+                <div class="timeline" id="rv-timeline"></div>
+              </div>
+            </div>
+            <div>
+              <div class="rv-card">
+                <div class="rv-card-hd"><div class="rv-card-title">⚡ פעולות</div></div>
+                <div class="action-sec" id="act-org">
+                  <div class="action-sec-title">גורם מאשר — ארגון</div>
+                  <div class="action-btns">
+                    <button class="btn btn-success" style="width:100%" onclick="doAction('approve')">✅ אשר לתשלום</button>
+                    <button class="btn btn-warn" style="width:100%" onclick="toggleClarify()">💬 בקש הבהרה</button>
+                    <div class="clarify-box" id="clarify-box">
+                      <textarea class="fi" id="clarify-txt" placeholder="פרט מה נדרש..." style="min-height:75px"></textarea>
+                      <button class="btn btn-warn btn-sm" onclick="sendClarify()">שלח הבהרה</button>
+                    </div>
+                    <button class="btn btn-danger" style="width:100%" onclick="doAction('reject')">❌ דחה בקשה</button>
+                  </div>
+                </div>
+                <div class="action-sec" id="act-adv" style="display:none">
+                  <div class="action-sec-title">יועץ — תגובה</div>
+                  <div class="action-btns">
+                    <button class="btn btn-primary" style="width:100%" onclick="doAction('respond')">📝 השב להבהרה</button>
+                    <button class="btn btn-ghost" style="width:100%" onclick="doAction('withdraw')">🗑️ משוך בקשה</button>
+                  </div>
+                </div>
+              </div>
+              <div class="rv-card" style="margin-top:14px">
+                <div class="rv-card-hd"><div class="rv-card-title">📎 מסמכים</div></div>
+                <div style="padding:14px" id="rv-files"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DETAIL MODAL for board cards -->
+      <div class="card-detail-overlay" id="card-detail-overlay" onclick="if(event.target===this)closeCardDetail()">
+        <div class="card-detail-panel" id="card-detail-panel">
+          <div class="card-detail-hd">
+            <div style="display:flex;align-items:center;gap:10px;flex:1">
+              <span style="font-size:20px">📄</span>
+              <div class="rv-card-title" id="cd-title" style="font-size:16px">—</div>
+              <div id="cd-badge"></div>
+            </div>
+            <button class="modal-x" onclick="closeCardDetail()">✕</button>
+          </div>
+          <div class="card-detail-body">
+            <div class="card-detail-left">
+              <div class="rv-body" id="cd-details"></div>
+              <div style="margin-top:16px">
+                <div class="rv-card-hd" style="padding:0 0 10px 0;border-bottom:1px solid var(--border)"><div class="rv-card-title">🕐 היסטוריה</div></div>
+                <div class="timeline" id="cd-timeline" style="padding:12px 0 0 0"></div>
+              </div>
+            </div>
+            <div class="card-detail-right">
+              <div class="rv-card">
+                <div class="rv-card-hd"><div class="rv-card-title">⚡ פעולות</div></div>
+                <div class="action-sec" id="cd-act-org">
+                  <div class="action-sec-title">גורם מאשר — ארגון</div>
+                  <div class="action-btns">
+                    <button class="btn btn-success" style="width:100%" onclick="doActionCard('approve')">✅ אשר לתשלום</button>
+                    <button class="btn btn-warn" style="width:100%" onclick="toggleCardClarify()">💬 בקש הבהרה</button>
+                    <div class="clarify-box" id="card-clarify-box">
+                      <textarea class="fi" id="card-clarify-txt" placeholder="פרט מה נדרש..." style="min-height:70px"></textarea>
+                      <button class="btn btn-warn btn-sm" onclick="sendCardClarify()">שלח</button>
+                    </div>
+                    <button class="btn btn-danger" style="width:100%" onclick="doActionCard('reject')">❌ דחה בקשה</button>
+                  </div>
+                </div>
+                <div class="action-sec" id="cd-act-adv" style="display:none">
+                  <div class="action-sec-title">יועץ — תגובה</div>
+                  <div class="action-btns">
+                    <button class="btn btn-primary" style="width:100%" onclick="doActionCard('respond')">📝 השב להבהרה</button>
+                    <button class="btn btn-ghost" style="width:100%" onclick="doActionCard('withdraw')">🗑️ משוך בקשה</button>
+                  </div>
+                </div>
+              </div>
+              <div class="rv-card" style="margin-top:12px">
+                <div class="rv-card-hd"><div class="rv-card-title">📎 מסמכים</div></div>
+                <div style="padding:12px" id="cd-files"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE: DASHBOARD -->
+    <div class="page" id="page-dashboard">
+      <div class="page-header">
+        <div><div class="page-title">📊 דשבורד SLA ובקרה</div><div class="page-sub">מעקב ביצועים, זמני טיפול וחריגות</div></div>
+        <div style="font-size:11px;color:var(--text3);font-family:var(--mono)">עדכון: היום 10:42</div>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi-card"><div class="kpi-accent-bar" style="background:var(--red)"></div><div class="kpi-label">🔴 חריגות SLA (>90 יום)</div><div class="kpi-value" style="color:var(--red)">3</div><div class="kpi-delta">דורש טיפול מיידי</div></div>
+        <div class="kpi-card"><div class="kpi-accent-bar" style="background:var(--yellow)"></div><div class="kpi-label">⚠️ בסיכון (60–90 יום)</div><div class="kpi-value" style="color:var(--yellow)">5</div><div class="kpi-delta">יש לטפל השבוע</div></div>
+        <div class="kpi-card"><div class="kpi-accent-bar" style="background:var(--accent)"></div><div class="kpi-label">⏱️ ממוצע ימי טיפול</div><div class="kpi-value" style="color:var(--accent2)">38</div><div class="kpi-delta">יעד: מתחת ל-45</div></div>
+        <div class="kpi-card"><div class="kpi-accent-bar" style="background:var(--green)"></div><div class="kpi-label">✅ עמידה ב-SLA</div><div class="kpi-value" style="color:var(--green)">87%</div><div class="kpi-delta">↑ 4% מהחודש שעבר</div></div>
+      </div>
+      <div class="dash-grid">
+        <div class="dash-card"><div class="dash-hd"><div class="dash-title">📈 התפלגות לפי סטטוס</div></div>
+          <div class="dash-body"><div class="bar-chart">
+            <div class="bar-row"><div class="bar-label">אושר לתשלום</div><div class="bar-track"><div class="bar-fill" style="width:33%;background:var(--green)">8</div></div><div class="bar-n">8</div></div>
+            <div class="bar-row"><div class="bar-label">בבדיקה</div><div class="bar-track"><div class="bar-fill" style="width:21%;background:var(--accent)">5</div></div><div class="bar-n">5</div></div>
+            <div class="bar-row"><div class="bar-label">הוגש</div><div class="bar-track"><div class="bar-fill" style="width:17%;background:var(--purple)">4</div></div><div class="bar-n">4</div></div>
+            <div class="bar-row"><div class="bar-label">ממתין להבהרות</div><div class="bar-track"><div class="bar-fill" style="width:13%;background:var(--orange)">3</div></div><div class="bar-n">3</div></div>
+            <div class="bar-row"><div class="bar-label">טיוטה</div><div class="bar-track"><div class="bar-fill" style="width:13%;background:var(--text3)">3</div></div><div class="bar-n">3</div></div>
+            <div class="bar-row"><div class="bar-label">נדחה</div><div class="bar-track"><div class="bar-fill" style="width:4%;background:var(--red)">1</div></div><div class="bar-n">1</div></div>
+          </div></div>
+        </div>
+        <div class="dash-card"><div class="dash-hd"><div class="dash-title">🍩 עמידה ב-SLA</div></div>
+          <div class="dash-body"><div class="donut-wrap">
+            <div class="donut">
+              <svg width="110" height="110" viewBox="0 0 110 110">
+                <circle cx="55" cy="55" r="44" fill="none" stroke="var(--bg3)" stroke-width="14"/>
+                <circle cx="55" cy="55" r="44" fill="none" stroke="var(--green)" stroke-width="14" stroke-dasharray="240 36" stroke-linecap="round"/>
+                <circle cx="55" cy="55" r="44" fill="none" stroke="var(--yellow)" stroke-width="14" stroke-dasharray="0 240 76 0" stroke-dashoffset="-240" stroke-linecap="round"/>
+                <circle cx="55" cy="55" r="44" fill="none" stroke="var(--red)" stroke-width="14" stroke-dasharray="0 316 46 0" stroke-dashoffset="-316" stroke-linecap="round"/>
+              </svg>
+              <div class="donut-center"><div class="donut-val">24</div><div class="donut-lbl">בקשות</div></div>
+            </div>
+            <div class="legend">
+              <div class="leg-item"><div class="leg-dot" style="background:var(--green)"></div><div class="leg-name">עמידה (&lt;60 יום)</div><div class="leg-val">16</div></div>
+              <div class="leg-item"><div class="leg-dot" style="background:var(--yellow)"></div><div class="leg-name">בסיכון (60–90)</div><div class="leg-val">5</div></div>
+              <div class="leg-item"><div class="leg-dot" style="background:var(--red)"></div><div class="leg-name">חריגה (&gt;90)</div><div class="leg-val">3</div></div>
+            </div>
+          </div></div>
+        </div>
+        <div class="dash-card" style="grid-column:1/-1">
+          <div class="dash-hd"><div class="dash-title">🚨 בקשות הדורשות טיפול — SLA</div><span style="font-size:11px;color:var(--text3)">8 בקשות</span></div>
+          <div class="dash-body"><div class="alert-list" id="sla-list"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE: AI -->
+    <div class="page ai-page" id="page-ai">
+      <div class="ai-hd">
+        <div class="ai-av">🤖</div>
+        <div class="ai-hd-info">
+          <div class="ai-name">PayFlow AI Assistant</div>
+          <div class="ai-status"><div class="ai-status-dot"></div>פעיל ומוכן לסייע</div>
+        </div>
+        <div style="margin-right:auto;font-size:11px;color:var(--text3);background:var(--surface);padding:5px 11px;border-radius:20px;border:1px solid var(--border)">Claude API</div>
+      </div>
+      <div class="ai-msgs" id="ai-msgs">
+        <div class="ai-msg bot">
+          <div class="msg-av">🤖</div>
+          <div>
+            <div class="msg-bubble">שלום! אני העוזר החכם של PayFlow.<br><br>🔍 <b>שאלות על בקשות</b> — מצב, היסטוריה<br>📝 <b>מילוי טפסים</b> — הגש בקשה בשפה טבעית<br>📊 <b>ניתוח</b> — מה עומד בסיכון SLA<br>💡 <b>המלצות פעולה</b> לפי תפקידך</div>
+            <div class="ai-suggestions">
+              <button class="ai-sug" onclick="sendSug(this.textContent)">מה הסטטוס של הבקשות שלי?</button>
+              <button class="ai-sug" onclick="sendSug(this.textContent)">אילו בקשות חורגות מ-SLA?</button>
+              <button class="ai-sug" onclick="sendSug(this.textContent)">רוצה להגיש בקשה על 15,000 ש"ח לייעוץ תחבורה</button>
+              <button class="ai-sug" onclick="sendSug(this.textContent)">מה הפעולות הדחופות?</button>
+            </div>
+          </div>
+        </div>
+        <div class="typing-indicator" id="ai-typing">
+          <div class="msg-av" style="width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--purple));display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0">🤖</div>
+          <div class="msg-bubble" style="background:var(--surface);border:1px solid var(--border)"><div class="typing-dots"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div></div>
+        </div>
+      </div>
+      <div class="ai-input-bar">
+        <div class="ai-input-wrap">
+          <input type="text" class="ai-inp" id="ai-inp" placeholder="שאל שאלה, בקש ניתוח, או הגש בקשה בשפה טבעית..." onkeydown="if(event.key==='Enter')sendAi()">
+          <button class="ai-send" onclick="sendAi()">➤</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- NOTIFICATIONS PANEL -->
+<div class="notif-backdrop" id="notif-backdrop" onclick="toggleNotif()"></div>
+<div class="notif-panel" id="notif-panel">
+  <div class="notif-panel-hd"><div class="notif-panel-title">🔔 התראות</div><button class="btn btn-ghost btn-sm" onclick="toggleNotif()">סגור ✕</button></div>
+  <div class="notif-list" id="notif-list"></div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-hd"><div class="modal-title" id="modal-title"></div><button class="modal-x" onclick="closeModal()">✕</button></div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-footer" id="modal-footer"></div>
+  </div>
+</div>
+
+<!-- TOASTS -->
+<div class="toast-cont" id="toasts"></div>
+
+<script>
+// ════════════════════════════════════════
+//  DATA
+// ════════════════════════════════════════
+const DEFAULT_DATA = [
+  { id:'REQ-001', title:'ייעוץ אסטרטגי לפרויקט תחבורה', unit:'תשתיות ותחבורה', amount:18500, submitted:'2025-10-01', status:'approved', priority:'low', project:'PROJ-2025-045', advisor:'ד"ר שרה לוי', days:95, po:'PO-4521', desc:'גיבוש תכנית תחבורה אסטרטגית לצירים עיקריים', files:['דוח_ייעוץ_Q3.pdf','תכנית_תחבורה.xlsx'], timeline:[{t:'ok',l:'בקשה הוגשה',d:'01.10.2025',n:''},{t:'act',l:'התקבלה לבדיקה',d:'05.10.2025',n:'הועברה למנהל יחידה'},{t:'warn',l:'בקשת הבהרה',d:'12.10.2025',n:'יש לצרף אישור ביצוע חתום'},{t:'act',l:'תגובה הוגשה',d:'15.10.2025',n:'הועלה אישור ביצוע'},{t:'ok',l:'אושר לתשלום',d:'03.01.2026',n:'אושר ע"י גזברות'}]},
+  { id:'REQ-002', title:'מחקר שוק נדל"ן – אזור צפון', unit:'מינהל מקרקעין', amount:12300, submitted:'2025-11-15', status:'review', priority:'med', project:'PROJ-2025-067', advisor:'עמית כהן', days:50, po:'PO-4890', desc:'ניתוח מחירי שוק ועסקאות בפרויקטי התחדשות', files:['מחקר_שוק.pdf','נספח_נתונים.xlsx'], timeline:[{t:'ok',l:'הוגשה',d:'15.11.2025',n:''},{t:'act',l:'בבדיקה',d:'20.11.2025',n:'ממתין לאישור מנהל'}]},
+  { id:'REQ-003', title:'תכנון אדריכלי – פארק ירוק', unit:'תכנון עירוני', amount:34800, submitted:'2025-09-01', status:'clarify', priority:'high', project:'PROJ-2025-023', advisor:'ד"ר שרה לוי', days:112, po:'PO-4102', desc:'עיצוב אדריכלי ופיתוח נוף לפארק ציבורי', files:['תכניות.pdf'], timeline:[{t:'ok',l:'הוגשה',d:'01.09.2025',n:''},{t:'act',l:'בבדיקה',d:'10.09.2025',n:''},{t:'warn',l:'בקשת הבהרה',d:'25.09.2025',n:'חסרים היתרי בנייה'}]},
+  { id:'REQ-004', title:'סקר גיאוטכני – מגרש 14', unit:'תשתיות ותחבורה', amount:9600, submitted:'2026-01-10', status:'submitted', priority:'low', project:'PROJ-2026-004', advisor:'נועה ברק', days:15, po:'PO-5001', desc:'בדיקת יציבות קרקע עבור מבנה ציבורי', files:['דוח_גיאוטכני.pdf'], timeline:[{t:'ok',l:'הוגשה',d:'10.01.2026',n:''}]},
+  { id:'REQ-005', title:'פיתוח מערכת מידע GIS', unit:'תכנון עירוני', amount:56000, submitted:'2025-08-15', status:'approved', priority:'high', project:'PROJ-2025-011', advisor:'רן שפירא', days:120, po:'PO-3980', desc:'בניית מערכת GIS לניהול מרחבי', files:['spec.pdf'], timeline:[{t:'ok',l:'הוגשה',d:'15.08.2025',n:''},{t:'ok',l:'אושר',d:'01.11.2025',n:''}]},
+  { id:'REQ-006', title:'ייעוץ משפטי – תב"ע 3010', unit:'מינהל מקרקעין', amount:7200, submitted:'2025-12-01', status:'draft', priority:'low', project:'PROJ-2025-089', advisor:'עמית כהן', days:30, po:'', desc:'חוות דעת משפטית לתוכנית בניין עיר', files:[], timeline:[{t:'act',l:'טיוטה נשמרה',d:'01.12.2025',n:'טרם הוגשה'}]},
+  { id:'REQ-007', title:'ניהול פרויקט תחנת מטרו', unit:'תשתיות ותחבורה', amount:88000, submitted:'2025-07-01', status:'approved', priority:'high', project:'PROJ-2025-002', advisor:'נועה ברק', days:180, po:'PO-3500', desc:'ניהול שלב א של פרויקט תחנה חדשה', files:['project_plan.pdf'], timeline:[{t:'ok',l:'הוגשה',d:'01.07.2025',n:''},{t:'ok',l:'אושר',d:'15.09.2025',n:''}]},
+  { id:'REQ-008', title:'ייעוץ כלכלי – היתכנות', unit:'פיתוח כלכלי', amount:22500, submitted:'2025-10-20', status:'clarify', priority:'med', project:'PROJ-2025-055', advisor:'ד"ר שרה לוי', days:75, po:'PO-4700', desc:'ניתוח כלכלי ודו"ח היתכנות לפרויקט מסחרי', files:['feasibility.pdf'], timeline:[{t:'ok',l:'הוגשה',d:'20.10.2025',n:''},{t:'warn',l:'בקשת הבהרה',d:'05.11.2025',n:'יש לצרף תחשיבי רגישות'}]},
+  { id:'REQ-009', title:'הדרכות עובדים — נגישות', unit:'חינוך ורווחה', amount:5400, submitted:'2026-02-01', status:'submitted', priority:'low', project:'PROJ-2026-012', advisor:'רן שפירא', days:10, po:'PO-5120', desc:'הדרכות נגישות ל-40 עובדי עירייה', files:['program.pdf'], timeline:[{t:'ok',l:'הוגשה',d:'01.02.2026',n:''}]},
+  { id:'REQ-010', title:'מיפוי מבנים לשימור', unit:'תכנון עירוני', amount:15800, submitted:'2025-09-15', status:'rejected', priority:'med', project:'PROJ-2025-040', advisor:'עמית כהן', days:98, po:'PO-4300', desc:'תיעוד ומיפוי מבנים היסטוריים', files:['survey.pdf'], timeline:[{t:'ok',l:'הוגשה',d:'15.09.2025',n:''},{t:'warn',l:'נדחתה',d:'15.12.2025',n:'לא הוצגו מסמכים נדרשים'}]},
+  { id:'REQ-011', title:'תכנון ביוב – שכונה מזרח', unit:'תשתיות ותחבורה', amount:44000, submitted:'2025-11-01', status:'review', priority:'high', project:'PROJ-2025-070', advisor:'נועה ברק', days:64, po:'PO-4800', desc:'תכנון רשת ביוב חדשה לשכונת הרחבה', files:['plans.pdf'], timeline:[{t:'ok',l:'הוגשה',d:'01.11.2025',n:''},{t:'act',l:'בבדיקה',d:'10.11.2025',n:''}]},
+  { id:'REQ-012', title:'אפיון מערכת תור דיגיטלית', unit:'כספים וחשבות', amount:19200, submitted:'2026-01-20', status:'submitted', priority:'med', project:'PROJ-2026-008', advisor:'רן שפירא', days:5, po:'PO-5050', desc:'אפיון מלא למערכת תורים דיגיטלית', files:['spec_doc.pdf'], timeline:[{t:'ok',l:'הוגשה',d:'20.01.2026',n:''}]},
+];
+
+const NOTIFS = [
+  {id:1,title:'⚠️ חריגת SLA — REQ-003',body:'תכנון אדריכלי עבר 112 ימים',time:'לפני 2 שעות',unread:true,reqId:'REQ-003'},
+  {id:2,title:'💬 בקשת הבהרה — REQ-008',body:'נשלחה בקשת הבהרה',time:'אמש',unread:true,reqId:'REQ-008'},
+  {id:3,title:'✅ אושרה בקשה — REQ-001',body:'ייעוץ אסטרטגי אושר לתשלום',time:'לפני 3 ימים',unread:false,reqId:'REQ-001'},
+  {id:4,title:'📤 בקשה חדשה הוגשה',body:'REQ-012 – אפיון מערכת תור',time:'לפני 5 ימים',unread:false,reqId:'REQ-012'},
+  {id:5,title:'🔴 SLA קריטי — REQ-007',body:'עברו 180 יום',time:'לפני שבוע',unread:false,reqId:'REQ-007'},
+];
+
+// ════════════════════════════════════════
+//  LOCALSTORAGE
+// ════════════════════════════════════════
+function loadData() {
+  try {
+    const saved = localStorage.getItem('payflow_requests');
+    return saved ? JSON.parse(saved) : DEFAULT_DATA.map(r=>({...r, timeline:[...r.timeline]}));
+  } catch { return DEFAULT_DATA.map(r=>({...r,timeline:[...r.timeline]})); }
+}
+function saveData() {
+  try { localStorage.setItem('payflow_requests', JSON.stringify(REQUESTS)); } catch{}
+}
+
+let REQUESTS = loadData();
+
+// ════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════
+let role = 'advisor';
+let filter = 'all';
+let search = '';
+let curReview = null;
+let uploads = [];
+let aiHistory = [];
+
+// ════════════════════════════════════════
+//  LOGIN
+// ════════════════════════════════════════
+let selectedRole = 'advisor';
+function selectRole(r, el) {
+  selectedRole = r;
+  document.querySelectorAll('.login-role-card').forEach(c=>c.classList.remove('selected'));
+  el.classList.add('selected');
+}
+function doLogin() {
+  role = selectedRole;
+  document.getElementById('login-screen').classList.add('out');
+  setTimeout(()=>{
+    document.getElementById('login-screen').style.display='none';
+    document.getElementById('app').classList.add('show');
+    applyRole();
+    initKpis();
+    renderReqs();
+    renderNotifs();
+    renderSlaList();
+    populateRvSelect();
+    updateNavBadges();
+    setTimeout(()=>{ startTour(); }, 2000);
+  }, 500);
+}
+function logout() {
+  document.getElementById('app').classList.remove('show');
+  document.getElementById('login-screen').style.display='flex';
+  document.getElementById('login-screen').classList.remove('out');
+}
+
+// ════════════════════════════════════════
+//  ROLE
+// ════════════════════════════════════════
+function applyRole() {
+  const isAdv = role === 'advisor';
+  document.getElementById('user-name').textContent = isAdv ? 'ד"ר שרה לוי' : 'אבי מזרחי';
+  document.getElementById('user-role').textContent = isAdv ? 'יועץ חיצוני' : 'מנהל — ארגון';
+  document.getElementById('user-av').textContent = isAdv ? 'של' : 'אמ';
+  document.getElementById('nav-new').style.display = isAdv ? '' : 'none';
+  document.getElementById('new-btn').style.display = isAdv ? '' : 'none';
+  document.getElementById('act-org').style.display = isAdv ? 'none' : '';
+  document.getElementById('act-adv').style.display = isAdv ? '' : 'none';
+  document.querySelectorAll('.role-btn').forEach((b,i)=>b.classList.toggle('active',(i===0&&isAdv)||(i===1&&!isAdv)));
+}
+function setRole(r, btn) {
+  role = r;
+  applyRole();
+  renderReqs();
+  toast(r==='advisor'?'👤 תצוגת יועץ':'🏢 תצוגת ארגון','i');
+}
+
+// ════════════════════════════════════════
+//  NAVIGATION
+// ════════════════════════════════════════
+function showPage(p) {
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(x=>x.classList.remove('active'));
+  document.getElementById('page-'+p).classList.add('active');
+  const nav = document.getElementById('nav-'+p);
+  if (nav) nav.classList.add('active');
+  const titles={list:'רשימת בקשות',new:'הגשת בקשה חדשה',review:'טיפול ואישור',dashboard:'דשבורד SLA',ai:'עוזר AI'};
+  document.getElementById('page-title').textContent = titles[p]||'';
+  document.getElementById('new-btn').style.display = (p==='ai'||role==='org') ? 'none' : '';
+  if(p==='review') renderKanban();
+}
+
+// ════════════════════════════════════════
+//  BADGE & STATUS HELPERS
+// ════════════════════════════════════════
+function badge(s) {
+  const m={draft:'<span class="badge b-draft">● טיוטה</span>',submitted:'<span class="badge b-submitted">● הוגש</span>',review:'<span class="badge b-review">● בבדיקה</span>',clarify:'<span class="badge b-clarify">● ממתין להבהרה</span>',approved:'<span class="badge b-approved">● אושר לתשלום</span>',rejected:'<span class="badge b-rejected">● נדחה</span>'};
+  return m[s]||'';
+}
+function slaBar(d) {
+  const pct=Math.min(100,(d/90)*100);
+  const cls=d>90?'sla-over':d>60?'sla-warn':'sla-ok';
+  const lbl=d>90?`${d} ימים ⚠️`:`${d} ימים`;
+  return `<div class="sla-wrap ${cls}"><div class="sla-track"><div class="sla-fill" style="width:${pct}%"></div></div><div class="sla-label">${lbl}</div></div>`;
+}
+function priIcon(p){return p==='high'?'<span class="p-high">🔴</span>':p==='med'?'<span class="p-med">🟡</span>':'<span class="p-low">🟢</span>';}
+function fmt(n){return '₪'+n.toLocaleString('he-IL');}
+
+// ════════════════════════════════════════
+//  KPI — counting animation
+// ════════════════════════════════════════
+function animateCount(id, target, prefix='', suffix='') {
+  const el = document.getElementById(id);
+  if(!el) return;
+  let start=0; const dur=800; const step=16;
+  const inc=target/(dur/step);
+  const tick=()=>{ start=Math.min(start+inc,target); el.textContent=prefix+Math.floor(start).toLocaleString('he-IL')+suffix; if(start<target)setTimeout(tick,step); };
+  tick();
+}
+function initKpis() {
+  const total = REQUESTS.length;
+  const approved = REQUESTS.filter(r=>r.status==='approved').length;
+  const pending = REQUESTS.filter(r=>['submitted','review','clarify'].includes(r.status)).length;
+  const slaOver = REQUESTS.filter(r=>r.days>90).length;
+  const sum = REQUESTS.filter(r=>r.status==='approved').reduce((a,r)=>a+r.amount,0);
+  setTimeout(()=>{
+    animateCount('kpi-total',total);
+    animateCount('kpi-approved',approved);
+    animateCount('kpi-pending',pending);
+    animateCount('kpi-sla',slaOver);
+    document.getElementById('kpi-sum').textContent='₪'+sum.toLocaleString('he-IL')+' סה"כ';
+  }, 200);
+}
+function updateNavBadges() {
+  document.getElementById('nb-total').textContent = REQUESTS.length;
+  document.getElementById('nb-pending').textContent = REQUESTS.filter(r=>['submitted','review'].includes(r.status)).length;
+}
+
+// ════════════════════════════════════════
+//  RENDER REQUESTS
+// ════════════════════════════════════════
+function renderReqs() {
+  let data = [...REQUESTS];
+  if(role==='advisor') data=data.filter(r=>r.advisor==='ד"ר שרה לוי');
+  if(filter!=='all') data=data.filter(r=>r.status===filter);
+  if(search){const s=search.toLowerCase();data=data.filter(r=>r.title.includes(search)||r.id.toLowerCase().includes(s)||r.unit.includes(search)||r.advisor.includes(search));}
+  const tbody=document.getElementById('reqs-tbody');
+  if(!data.length){tbody.innerHTML=`<tr><td colspan="9"><div class="empty"><div class="empty-icon">🔍</div><div class="empty-title">לא נמצאו בקשות</div></div></td></tr>`;return;}
+  tbody.innerHTML=data.map(r=>`
+    <tr onclick="openRv('${r.id}')">
+      <td class="td-id">${r.id}</td>
+      <td><div class="td-title">${r.title}</div><div class="td-sub">${r.project}</div></td>
+      <td style="font-size:12px;color:var(--text2)">${role==='org'?r.advisor:r.unit}</td>
+      <td><span class="amount-text">${fmt(r.amount)}</span></td>
+      <td style="font-size:11px;color:var(--text3);font-family:var(--mono)">${r.submitted}</td>
+      <td>${badge(r.status)}</td>
+      <td>${slaBar(r.days)}</td>
+      <td>${priIcon(r.priority)}</td>
+      <td>
+        <button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();openRv('${r.id}')">פרטים</button>
+        ${role==='org'&&['submitted','review'].includes(r.status)?`<button class="btn btn-success btn-sm" style="margin-right:4px" onclick="event.stopPropagation();quickApprove('${r.id}')">✅</button>`:''}
+      </td>
+    </tr>
+  `).join('');
+}
+function setFilter(f,el){filter=f;document.querySelectorAll('.pill').forEach(p=>p.classList.remove('active'));el.classList.add('active');renderReqs();}
+function filterReqs(){search=document.getElementById('search-inp').value;renderReqs();}
+function openRv(id){
+  showPage('review');
+  setTimeout(()=>openCardDetail(id), 50);
+}
+function quickApprove(id){
+  const r=REQUESTS.find(x=>x.id===id);
+  if(r){r.status='approved';r.timeline.push({t:'ok',l:'אושר לתשלום',d:new Date().toLocaleDateString('he-IL'),n:'אושר מהיר'});}
+  saveData(); renderReqs(); initKpis(); updateNavBadges();
+  toast(`✅ בקשה ${id} אושרה`,'s');
+}
+
+// ════════════════════════════════════════
+//  NOTIFICATIONS
+// ════════════════════════════════════════
+function renderNotifs(){
+  document.getElementById('notif-list').innerHTML=NOTIFS.map(n=>`
+    <div class="notif-item ${n.unread?'unread':''}" onclick="notifClick('${n.reqId||''}')">
+      <div class="notif-title">${n.title}</div>
+      <div class="notif-body">${n.body}</div>
+      <div class="notif-time">${n.time}</div>
+      ${n.reqId?`<div style="font-size:11px;color:var(--accent2);margin-top:4px;font-weight:600">לחץ לצפייה בבקשה ←</div>`:''}
+    </div>
+  `).join('');
+}
+function notifClick(reqId){
+  if(!reqId)return;
+  // close panel first, then open request
+  document.getElementById('notif-panel').classList.remove('open');
+  document.getElementById('notif-backdrop').classList.remove('open');
+  setTimeout(()=>openRv(reqId), 150);
+}
+function toggleNotif(){
+  document.getElementById('notif-panel').classList.toggle('open');
+  document.getElementById('notif-backdrop').classList.toggle('open');
+}
+
+// ════════════════════════════════════════
+//  REVIEW — KANBAN + DETAIL PANEL
+// ════════════════════════════════════════
+const KANBAN_COLS = [
+  {status:'draft',    label:'טיוטה',           color:'#4a5878'},
+  {status:'submitted',label:'הוגש',             color:'#8b5cf6'},
+  {status:'review',   label:'בבדיקה',           color:'#3b82f6'},
+  {status:'clarify',  label:'ממתין להבהרה',     color:'#f97316'},
+  {status:'approved', label:'אושר לתשלום',      color:'#10b981'},
+  {status:'rejected', label:'נדחה',             color:'#ef4444'},
+];
+let viewMode = 'board';
+let cardReview = null;
+
+function setViewMode(m){
+  viewMode=m;
+  document.getElementById('rv-board-view').style.display=m==='board'?'':'none';
+  document.getElementById('rv-list-view').style.display=m==='list'?'':'none';
+  document.querySelectorAll('.view-toggle-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('vt-'+m).classList.add('active');
+  if(m==='board') renderKanban();
+}
+
+function renderKanban(){
+  const data = role==='advisor' ? REQUESTS.filter(r=>r.advisor==='ד"ר שרה לוי') : [...REQUESTS];
+  document.getElementById('kanban-board').innerHTML = KANBAN_COLS.map(col=>{
+    const cards = data.filter(r=>r.status===col.status);
+    return `
+      <div class="kanban-col">
+        <div class="kanban-col-hd">
+          <div class="kanban-col-dot" style="background:${col.color}"></div>
+          <div class="kanban-col-name">${col.label}</div>
+          <div class="kanban-col-count">${cards.length}</div>
+        </div>
+        <div class="kanban-cards">
+          ${cards.length===0?'<div class="kanban-empty">אין פריטים</div>':cards.map(r=>kanbanCard(r,col.color)).join('')}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function kanbanCard(r,color){
+  const slaClass = r.days>90?'color:var(--red)':r.days>60?'color:var(--yellow)':'color:var(--green)';
+  const slaLabel = r.days>90?`⚠️ ${r.days}d`:`${r.days}d`;
+  return `
+    <div class="kanban-card" onclick="openCardDetail('${r.id}')">
+      <div class="kanban-card-accent" style="background:${color}"></div>
+      <div class="kanban-card-id">${r.id}</div>
+      <div class="kanban-card-title">${r.title}</div>
+      <div class="kanban-card-meta">
+        <div class="kanban-card-amount">${fmt(r.amount)}</div>
+        <div class="kanban-card-sla" style="${slaClass}">${slaLabel}</div>
+      </div>
+      <div class="kanban-card-footer">
+        <div class="kanban-card-advisor">${r.unit}</div>
+        <div class="kanban-card-pri">${priIcon(r.priority)}</div>
+      </div>
+    </div>`;
+}
+
+function openCardDetail(id){
+  const r=REQUESTS.find(x=>x.id===id);
+  if(!r)return;
+  cardReview=r;
+  document.getElementById('cd-title').textContent=r.title;
+  document.getElementById('cd-badge').innerHTML=badge(r.status);
+  document.getElementById('cd-details').innerHTML=`
+    <div class="detail-row"><div class="detail-label">מ"ס</div><div class="detail-val" style="font-family:var(--mono)">${r.id}</div></div>
+    <div class="detail-row"><div class="detail-label">יחידה</div><div class="detail-val">${r.unit}</div></div>
+    <div class="detail-row"><div class="detail-label">יועץ</div><div class="detail-val">${r.advisor}</div></div>
+    <div class="detail-row"><div class="detail-label">פרויקט</div><div class="detail-val" style="font-family:var(--mono)">${r.project}</div></div>
+    <div class="detail-row"><div class="detail-label">סכום</div><div class="detail-val"><span class="amount-text" style="font-size:18px">${fmt(r.amount)}</span></div></div>
+    <div class="detail-row"><div class="detail-label">הגשה</div><div class="detail-val">${r.submitted}</div></div>
+    <div class="detail-row"><div class="detail-label">SLA</div><div class="detail-val">${slaBar(r.days)}</div></div>
+    <div class="detail-row"><div class="detail-label">תיאור</div><div class="detail-val">${r.desc}</div></div>
+    <div class="detail-row"><div class="detail-label">הזמנה</div><div class="detail-val" style="font-family:var(--mono)">${r.po||'—'}</div></div>
+  `;
+  document.getElementById('cd-timeline').innerHTML=r.timeline.map(t=>`
+    <div class="tl-item"><div class="tl-dot ${t.t}">✓</div><div class="tl-content"><div class="tl-title">${t.l}</div><div class="tl-date">${t.d}</div>${t.n?`<div class="tl-note">${t.n}</div>`:''}</div></div>
+  `).join('');
+  document.getElementById('cd-files').innerHTML=r.files.length?r.files.map(f=>`<div class="file-item"><span>📄</span><span class="file-item-name">${f}</span><button class="btn btn-ghost btn-sm" onclick="toast('הורדת ${f}...','i')">הורד</button></div>`).join(''):'<div style="color:var(--text3);font-size:13px">לא הועלו מסמכים</div>';
+  const isAdv=role==='advisor';
+  document.getElementById('cd-act-org').style.display=isAdv?'none':'';
+  document.getElementById('cd-act-adv').style.display=isAdv?'':'none';
+  document.getElementById('card-detail-overlay').classList.add('open');
+}
+
+function closeCardDetail(){
+  document.getElementById('card-detail-overlay').classList.remove('open');
+  cardReview=null;
+}
+
+function toggleCardClarify(){document.getElementById('card-clarify-box').classList.toggle('show');}
+
+function sendCardClarify(){
+  const txt=document.getElementById('card-clarify-txt').value.trim();
+  if(!txt){toast('יש לכתוב את תוכן הבקשה','e');return;}
+  cardReview.status='clarify';
+  cardReview.timeline.push({t:'warn',l:'נשלחה בקשת הבהרה',d:new Date().toLocaleDateString('he-IL'),n:txt});
+  document.getElementById('card-clarify-box').classList.remove('show');
+  document.getElementById('card-clarify-txt').value='';
+  saveData();renderKanban();openCardDetail(cardReview.id);toast('💬 הבהרה נשלחה','i');
+}
+
+function doActionCard(a){
+  if(!cardReview)return;
+  const r=cardReview; const today=new Date().toLocaleDateString('he-IL');
+  if(a==='approve'){
+    r.status='approved';r.timeline.push({t:'ok',l:'אושר לתשלום',d:today,n:'אושר ע"י '+document.getElementById('user-name').textContent});
+    saveData();renderKanban();initKpis();updateNavBadges();renderReqs();
+    openCardDetail(r.id);toast('✅ בקשה אושרה לתשלום!','s');
+  } else if(a==='reject'){
+    openModal('דחיית בקשה',`<p style="margin-bottom:12px;color:var(--text2)">האם לדחות את <b>${r.id}</b>?</p><textarea class="fi" id="rej-reason2" placeholder="סיבת הדחייה (חובה)..." style="min-height:75px"></textarea>`,
+      `<button class="btn btn-ghost" onclick="closeModal()">ביטול</button><button class="btn btn-danger" onclick="confirmRejCard()">דחה</button>`);
+  } else if(a==='respond'){
+    openModal('השב להבהרה',`<textarea class="fi" id="resp-txt2" placeholder="תשובתך..." style="min-height:90px"></textarea>`,
+      `<button class="btn btn-ghost" onclick="closeModal()">ביטול</button><button class="btn btn-primary" onclick="confirmRespCard()">שלח</button>`);
+  } else if(a==='withdraw'){
+    r.status='draft';r.timeline.push({t:'warn',l:'בקשה נמשכה',d:today,n:'הוחזרה לטיוטה'});
+    saveData();renderKanban();renderReqs();closeCardDetail();toast('🗑️ הוחזרה לטיוטה','i');
+  }
+}
+function confirmRejCard(){const txt=document.getElementById('rej-reason2').value.trim();if(!txt){toast('יש לציין סיבה','e');return;}cardReview.status='rejected';cardReview.timeline.push({t:'warn',l:'נדחתה',d:new Date().toLocaleDateString('he-IL'),n:txt});closeModal();saveData();renderKanban();initKpis();updateNavBadges();renderReqs();openCardDetail(cardReview.id);toast('❌ בקשה נדחתה','e');}
+function confirmRespCard(){const txt=document.getElementById('resp-txt2').value.trim();if(!txt){toast('יש לכתוב תשובה','e');return;}cardReview.status='review';cardReview.timeline.push({t:'act',l:'תגובה הוגשה',d:new Date().toLocaleDateString('he-IL'),n:txt});closeModal();saveData();renderKanban();renderReqs();openCardDetail(cardReview.id);toast('📝 תגובה הוגשה','s');}
+
+// ════════════════════════════════════════
+//  REVIEW — LIST VIEW (legacy)
+// ════════════════════════════════════════
+function populateRvSelect(){const sel=document.getElementById('rv-select');while(sel.options.length>1)sel.remove(1);REQUESTS.forEach(r=>{const o=document.createElement('option');o.value=r.id;o.textContent=`${r.id} — ${r.title}`;sel.appendChild(o);});}
+function loadRv(){
+  const id=document.getElementById('rv-select').value;
+  if(!id){document.getElementById('rv-content').style.display='none';return;}
+  const r=REQUESTS.find(x=>x.id===id);
+  curReview=r;
+  document.getElementById('rv-content').style.display='';
+  document.getElementById('rv-title').textContent=r.title;
+  document.getElementById('rv-badge').innerHTML=badge(r.status);
+  document.getElementById('rv-details').innerHTML=`
+    <div class="detail-row"><div class="detail-label">מ"ס בקשה</div><div class="detail-val" style="font-family:var(--mono)">${r.id}</div></div>
+    <div class="detail-row"><div class="detail-label">יחידה</div><div class="detail-val">${r.unit}</div></div>
+    <div class="detail-row"><div class="detail-label">יועץ</div><div class="detail-val">${r.advisor}</div></div>
+    <div class="detail-row"><div class="detail-label">פרויקט</div><div class="detail-val" style="font-family:var(--mono)">${r.project}</div></div>
+    <div class="detail-row"><div class="detail-label">סכום</div><div class="detail-val"><span class="amount-text" style="font-size:18px">${fmt(r.amount)}</span></div></div>
+    <div class="detail-row"><div class="detail-label">הגשה</div><div class="detail-val">${r.submitted}</div></div>
+    <div class="detail-row"><div class="detail-label">ימים במערכת</div><div class="detail-val">${slaBar(r.days)}</div></div>
+    <div class="detail-row"><div class="detail-label">תיאור</div><div class="detail-val">${r.desc}</div></div>
+    <div class="detail-row"><div class="detail-label">הזמנת רכש</div><div class="detail-val" style="font-family:var(--mono)">${r.po||'—'}</div></div>
+  `;
+  document.getElementById('rv-timeline').innerHTML=r.timeline.map(t=>`
+    <div class="tl-item"><div class="tl-dot ${t.t}">✓</div><div class="tl-content"><div class="tl-title">${t.l}</div><div class="tl-date">${t.d}</div>${t.n?`<div class="tl-note">${t.n}</div>`:''}</div></div>
+  `).join('');
+  document.getElementById('rv-files').innerHTML=r.files.length?r.files.map(f=>`<div class="file-item"><span>📄</span><span class="file-item-name">${f}</span><button class="btn btn-ghost btn-sm" onclick="toast('הורדת ${f}...','i')">הורד</button></div>`).join(''):'<div style="color:var(--text3);font-size:13px">לא הועלו מסמכים</div>';
+}
+function toggleClarify(){document.getElementById('clarify-box').classList.toggle('show');}
+function sendClarify(){
+  const txt=document.getElementById('clarify-txt').value.trim();
+  if(!txt){toast('יש לכתוב את תוכן הבקשה','e');return;}
+  curReview.status='clarify';curReview.timeline.push({t:'warn',l:'נשלחה בקשת הבהרה',d:new Date().toLocaleDateString('he-IL'),n:txt});
+  document.getElementById('clarify-box').classList.remove('show');document.getElementById('clarify-txt').value='';
+  saveData();loadRv();renderReqs();toast('💬 הבהרה נשלחה','i');
+}
+function doAction(a){
+  if(!curReview)return;
+  const r=curReview;const today=new Date().toLocaleDateString('he-IL');
+  if(a==='approve'){r.status='approved';r.timeline.push({t:'ok',l:'אושר לתשלום',d:today,n:'אושר ע"י '+document.getElementById('user-name').textContent});saveData();loadRv();renderReqs();initKpis();updateNavBadges();toast('✅ בקשה אושרה לתשלום!','s');}
+  else if(a==='reject'){openModal('דחיית בקשה',`<p style="margin-bottom:12px;color:var(--text2)">האם לדחות את <b>${r.id}</b>?</p><textarea class="fi" id="rej-reason" placeholder="סיבת הדחייה (חובה)..." style="min-height:75px"></textarea>`,`<button class="btn btn-ghost" onclick="closeModal()">ביטול</button><button class="btn btn-danger" onclick="confirmRej()">דחה</button>`);}
+  else if(a==='respond'){openModal('השב להבהרה',`<textarea class="fi" id="resp-txt" placeholder="תשובתך..." style="min-height:90px"></textarea>`,`<button class="btn btn-ghost" onclick="closeModal()">ביטול</button><button class="btn btn-primary" onclick="confirmResp()">שלח</button>`);}
+  else if(a==='withdraw'){r.status='draft';r.timeline.push({t:'warn',l:'בקשה נמשכה',d:today,n:'הוחזרה לטיוטה'});saveData();loadRv();renderReqs();toast('🗑️ הוחזרה לטיוטה','i');}
+}
+function confirmRej(){const txt=document.getElementById('rej-reason').value.trim();if(!txt){toast('יש לציין סיבה','e');return;}curReview.status='rejected';curReview.timeline.push({t:'warn',l:'נדחתה',d:new Date().toLocaleDateString('he-IL'),n:txt});closeModal();saveData();loadRv();renderReqs();initKpis();updateNavBadges();toast('❌ בקשה נדחתה','e');}
+function confirmResp(){const txt=document.getElementById('resp-txt').value.trim();if(!txt){toast('יש לכתוב תשובה','e');return;}curReview.status='review';curReview.timeline.push({t:'act',l:'תגובה הוגשה',d:new Date().toLocaleDateString('he-IL'),n:txt});closeModal();saveData();loadRv();renderReqs();toast('📝 תגובה הוגשה','s');}
+
+// ════════════════════════════════════════
+//  FORM
+// ════════════════════════════════════════
+const FAKE_FILES=[{name:'חשבונית_מס.pdf',size:'234 KB'},{name:'אישור_ביצוע.docx',size:'89 KB'},{name:'נספח_ג.xlsx',size:'156 KB'},{name:'צילום_חוזה.pdf',size:'421 KB'}];
+function fakeUpload(){const f=FAKE_FILES[Math.floor(Math.random()*FAKE_FILES.length)];if(uploads.find(x=>x.name===f.name)){toast('הקובץ כבר הועלה','e');return;}uploads.push(f);renderFiles();toast('📎 '+f.name+' הועלה','s');}
+function renderFiles(){document.getElementById('file-list').innerHTML=uploads.map((f,i)=>`<div class="file-item"><span>📄</span><span class="file-item-name">${f.name}</span><span class="file-item-size">${f.size}</span><span class="file-item-rm" onclick="uploads.splice(${i},1);renderFiles()">✕</span></div>`).join('');}
+function saveDraft(){
+  const title=document.getElementById('f-title').value.trim();
+  if(!title){toast('יש לרשום לפחות שם לטיוטה','e');return;}
+  const existing=REQUESTS.find(r=>r.status==='draft'&&r.advisor==='ד"ר שרה לוי'&&r.title===title);
+  if(existing){
+    existing.unit=document.getElementById('f-unit').value||existing.unit;
+    existing.amount=parseInt(document.getElementById('f-amount').value)||existing.amount;
+    existing.desc=document.getElementById('f-desc').value||existing.desc;
+    existing.project=document.getElementById('f-proj').value||existing.project;
+    existing.po=document.getElementById('f-po').value||existing.po;
+    existing.priority=document.getElementById('f-priority').value;
+    saveData();toast('💾 טיוטה עודכנה','s');return;
+  }
+  const nid='REQ-'+String(REQUESTS.length+1).padStart(3,'0');
+  REQUESTS.unshift({id:nid,title,unit:document.getElementById('f-unit').value||'לא שויך',amount:parseInt(document.getElementById('f-amount').value)||0,submitted:new Date().toISOString().split('T')[0],status:'draft',priority:document.getElementById('f-priority').value,project:document.getElementById('f-proj').value||'PROJ-TBD',advisor:'ד"ר שרה לוי',days:0,po:document.getElementById('f-po').value,desc:document.getElementById('f-desc').value||'',files:uploads.map(f=>f.name),timeline:[{t:'act',l:'טיוטה נשמרה',d:new Date().toLocaleDateString('he-IL'),n:'נשמרה ידנית — טרם הוגשה'}]});
+  saveData();populateRvSelect();updateNavBadges();initKpis();renderReqs();
+  toast('💾 טיוטה נשמרה כ-'+nid,'s');
+}
+function submitReq(){
+  const title=document.getElementById('f-title').value;const unit=document.getElementById('f-unit').value;const amount=document.getElementById('f-amount').value;const desc=document.getElementById('f-desc').value;
+  if(!title||!unit||!amount||!desc){toast('יש למלא את כל שדות החובה','e');return;}
+  const nid='REQ-'+String(REQUESTS.length+1).padStart(3,'0');
+  REQUESTS.unshift({id:nid,title,unit,amount:parseInt(amount),submitted:new Date().toISOString().split('T')[0],status:'submitted',priority:document.getElementById('f-priority').value,project:document.getElementById('f-proj').value||'PROJ-TBD',advisor:'ד"ר שרה לוי',days:0,po:document.getElementById('f-po').value,desc,files:uploads.map(f=>f.name),timeline:[{t:'ok',l:'בקשה הוגשה',d:new Date().toLocaleDateString('he-IL'),n:'הוגשה דרך PayFlow'}]});
+  saveData();uploads=[];renderFiles();
+  ['f-title','f-unit','f-amount','f-desc','f-period','f-contact','f-po','f-notes','f-proj'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  populateRvSelect();initKpis();updateNavBadges();
+  toast('✅ בקשה '+nid+' הוגשה בהצלחה!','s');
+  showPage('list');renderReqs();
+}
+
+// ════════════════════════════════════════
+//  DASHBOARD
+// ════════════════════════════════════════
+const SLA_ALERTS=[
+  {id:'REQ-007',title:'ניהול פרויקט תחנת מטרו',days:180,lvl:'r',status:'approved'},
+  {id:'REQ-005',title:'פיתוח מערכת מידע GIS',days:120,lvl:'r',status:'approved'},
+  {id:'REQ-003',title:'תכנון אדריכלי – פארק ירוק',days:112,lvl:'r',status:'clarify'},
+  {id:'REQ-010',title:'מיפוי מבנים לשימור',days:98,lvl:'y',status:'rejected'},
+  {id:'REQ-001',title:'ייעוץ אסטרטגי לתחבורה',days:95,lvl:'y',status:'approved'},
+  {id:'REQ-008',title:'ייעוץ כלכלי – היתכנות',days:75,lvl:'y',status:'clarify'},
+  {id:'REQ-011',title:'תכנון ביוב – שכונה מזרח',days:64,lvl:'y',status:'review'},
+  {id:'REQ-002',title:'מחקר שוק נדל"ן – צפון',days:50,lvl:'y',status:'review'},
+];
+function renderSlaList(){document.getElementById('sla-list').innerHTML=SLA_ALERTS.map(a=>`<div class="alert-item ${a.lvl}" onclick="openRv('${a.id}')"><div class="alert-icon">${a.lvl==='r'?'🔴':'⚠️'}</div><div class="alert-info"><div class="alert-name">${a.id} — ${a.title}</div><div class="alert-days">${a.days} ימים • ${badge(a.status).replace(/<[^>]*>/g,'').trim()}</div></div><button class="btn btn-sm ${a.lvl==='r'?'btn-danger':'btn-warn'}" onclick="event.stopPropagation();openRv('${a.id}')">טפל</button></div>`).join('');}
+
+// ════════════════════════════════════════
+//  AI CHAT
+// ════════════════════════════════════════
+async function sendAi(){
+  const inp=document.getElementById('ai-inp');const msg=inp.value.trim();if(!msg)return;inp.value='';
+  appendMsg('user',msg);
+  const context=`אתה עוזר AI של מערכת PayFlow — מערכת ניהול דרישות תשלום של ארגון ציבורי.
+המשתמש: ${role==='advisor'?'יועץ חיצוני — ד"ר שרה לוי':'עובד ארגון — אבי מזרחי'}.
+נתוני מערכת: ${REQUESTS.length} בקשות, ${REQUESTS.filter(r=>r.status==='approved').length} אושרו, ${REQUESTS.filter(r=>r.days>90).length} חריגות SLA.
+בקשות קריטיות: ${REQUESTS.filter(r=>r.days>90).map(r=>r.id+' ('+r.days+' ימים)').join(', ')}.
+בקשות יועצת שרה לוי: ${REQUESTS.filter(r=>r.advisor==='ד"ר שרה לוי').map(r=>r.id+' '+r.title+' ['+r.status+']').join('; ')}.
+עני בעברית, ידידותי ותמציתי. אם המשתמש מבקש להגיש בקשה, חלץ את הפרטים (סכום, תיאור, יחידה) והצג סיכום שיישלח לטופס. השתמש באימוג'י.`;
+  aiHistory.push({role:'user',content:msg});
+  document.getElementById('ai-typing').classList.add('show');
+  scrollAi();
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,system:context,messages:aiHistory})});
+    const data=await res.json();
+    const reply=data.content?.map(b=>b.text||'').join('')||'מצטער, שגיאה.';
+    aiHistory.push({role:'assistant',content:reply});
+    document.getElementById('ai-typing').classList.remove('show');
+    appendMsg('bot',reply);
+    // Check if AI suggests filling form
+    if(msg.includes('הגש')||msg.includes('בקשה חדשה')||msg.includes('הגשת')){
+      setTimeout(()=>{
+        const sug=document.createElement('div');sug.className='ai-msg bot';
+        sug.innerHTML=`<div class="msg-av">🤖</div><div><div class="msg-bubble">רוצה שאעביר אותך לטופס ההגשה? <button class="ai-sug" onclick="showPage('new');toast('🤖 עברת לטופס הגשה','i')">➡️ עבור לטופס</button></div></div>`;
+        const typing=document.getElementById('ai-typing');
+        document.getElementById('ai-msgs').insertBefore(sug,typing);scrollAi();
+      },500);
+    }
+  }catch{document.getElementById('ai-typing').classList.remove('show');appendMsg('bot',`⚠️ <b>הסוכן אינו פעיל בגרסה זו.</b><br><br>הסיבה: האפליקציה אינה כוללת API Key אמיתי מול Claude של Anthropic. בסביבת ייצור, היה מספיק לחבר טוקן בקוד בצורה הבאה:<br><br><code style="background:var(--bg3);padding:2px 6px;border-radius:4px;font-size:12px">Authorization: Bearer sk-ant-...</code><br><br>הצ'אט מוכן לחלוטין מבחינת קוד — ממשק, היסטוריה, context מלא על הבקשות — רק מחכה לטוקן. 🔑`);}
+}
+function sendSug(t){document.getElementById('ai-inp').value=t;sendAi();}
+function appendMsg(r,txt){
+  const el=document.createElement('div');el.className='ai-msg '+r;
+  el.innerHTML=`<div class="msg-av">${r==='bot'?'🤖':'👤'}</div><div class="msg-bubble">${txt.replace(/\n/g,'<br>')}</div>`;
+  document.getElementById('ai-msgs').insertBefore(el,document.getElementById('ai-typing'));
+  scrollAi();
+}
+function scrollAi(){const m=document.getElementById('ai-msgs');m.scrollTop=m.scrollHeight;}
+
+// ════════════════════════════════════════
+//  TOUR
+// ════════════════════════════════════════
+const TOUR_STEPS_ADVISOR=[
+  {target:'nav-table', title:'רשימת הבקשות', body:'כאן תמצא את כל דרישות התשלום. סנן לפי סטטוס, חפש, ולחץ על שורה לפרטים מלאים.'},
+  {target:'nav-new', title:'הגשת בקשה חדשה', body:'הגש דרישת תשלום חדשה — מלא פרטים, שייך ליחידה והעלה מסמכים. ניתן גם להשתמש ב-AI לעזרה.'},
+  {target:'nav-review', title:'טיפול ואישור', body:'כאן תוכל לראות את מצב הבקשות שלך ולהגיב על בקשות הבהרה מהארגון.'},
+  {target:'nav-dash', title:'דשבורד SLA', body:'מעקב ויזואלי אחר זמני טיפול. בקשות מעל 90 יום מסומנות באדום.'},
+  {target:'nav-ai', title:'עוזר AI', body:'מחובר ל-Claude API — יכול לענות על שאלות, לנתח בקשות ולעזור בהגשה בשפה טבעית!'},
+];
+const TOUR_STEPS_ORG=[
+  {target:'nav-table', title:'רשימת הבקשות', body:'כאן תמצא את כל דרישות התשלום מהיועצים. סנן, חפש ולחץ לפרטים מלאים.'},
+  {target:'nav-review', title:'טיפול ואישור', body:'אשר, דחה או בקש הבהרות — עם היסטוריית שינויים מלאה לכל בקשה.'},
+  {target:'nav-dash', title:'דשבורד SLA', body:'מעקב ויזואלי אחר זמני טיפול וחריגות. בקשות מעל 90 יום מסומנות באדום.'},
+  {target:'nav-ai', title:'עוזר AI', body:'מחובר ל-Claude API — מנתח בקשות, מזהה חריגות ומציע פעולות לפי תפקידך.'},
+];
+let TOUR_STEPS=TOUR_STEPS_ADVISOR;
+let tourStep=0;
+function startTour(){
+  TOUR_STEPS = role==='org' ? TOUR_STEPS_ORG : TOUR_STEPS_ADVISOR;
+  tourStep=0;
+  document.getElementById('tour-overlay').classList.add('show');
+  showTourStep();
+}
+let tourHighlightedEl = null;
+
+function showTourStep(){
+  const step=TOUR_STEPS[tourStep];
+  const target=document.getElementById(step.target);
+  if(!target){nextTourStep();return;}
+
+  // Remove highlight from previous element
+  if(tourHighlightedEl){
+    tourHighlightedEl.style.position='';
+    tourHighlightedEl.style.zIndex='';
+    tourHighlightedEl.style.borderRadius='';
+    tourHighlightedEl.style.boxShadow='';
+    tourHighlightedEl=null;
+  }
+
+  // Elevate the target element ABOVE the overlay
+  target.style.position='relative';
+  target.style.zIndex='910';
+  target.style.borderRadius='var(--radius2)';
+  target.style.boxShadow='0 0 0 3px var(--accent), 0 0 30px rgba(59,130,246,0.4)';
+  tourHighlightedEl=target;
+
+  const rect=target.getBoundingClientRect();
+  const pad=8;
+
+  // Reset clip-path — just use plain dark overlay
+  const overlay=document.getElementById('tour-overlay');
+  overlay.style.clipPath='';
+
+  // Hide old spotlight div (not needed anymore)
+  document.getElementById('tour-spotlight').style.display='none';
+
+  // Position popup — prefer below target, fall back to above
+  const popup=document.getElementById('tour-popup');
+  popup.style.display='block';
+  const popW=310, popH=210;
+  const W=window.innerWidth, H=window.innerHeight;
+
+  let popTop=rect.bottom+pad+10;
+  let popLeft=Math.max(10, Math.min(rect.left, W-popW-10));
+
+  // If below would go off screen, put above
+  if(popTop+popH>H-10) popTop=Math.max(10, rect.top-popH-10);
+  // If target is on the right side (sidebar), put popup to the left of center
+  if(rect.left > W/2) popLeft=Math.max(10, rect.left - popW - 20);
+
+  popup.style.top=popTop+'px';
+  popup.style.left=popLeft+'px';
+  popup.style.right='auto';
+
+  document.getElementById('tour-title').textContent=step.title;
+  document.getElementById('tour-body').textContent=step.body;
+  document.getElementById('tour-step-count').textContent=`שלב ${tourStep+1} מתוך ${TOUR_STEPS.length}`;
+  document.getElementById('tour-next-btn').textContent=tourStep===TOUR_STEPS.length-1?'סיום ✓':'הבא ←';
+  document.getElementById('tour-dots').innerHTML=TOUR_STEPS.map((_,i)=>`<div class="tour-dot${i===tourStep?' active':''}"></div>`).join('');
+}
+function nextTourStep(){
+  if(tourStep<TOUR_STEPS.length-1){tourStep++;showTourStep();}
+  else endTour();
+}
+function endTour(){
+  // Remove highlight from last element
+  if(tourHighlightedEl){
+    tourHighlightedEl.style.position='';
+    tourHighlightedEl.style.zIndex='';
+    tourHighlightedEl.style.borderRadius='';
+    tourHighlightedEl.style.boxShadow='';
+    tourHighlightedEl=null;
+  }
+  const overlay=document.getElementById('tour-overlay');
+  overlay.classList.remove('show');
+  overlay.style.clipPath='';
+  document.getElementById('tour-spotlight').style.display='none';
+  document.getElementById('tour-popup').style.display='none';
+  toast('✅ הסיור הסתיים — בהצלחה!','s');
+}
+
+// ════════════════════════════════════════
+//  MODAL / TOAST
+// ════════════════════════════════════════
+function openModal(t,b,f){document.getElementById('modal-title').textContent=t;document.getElementById('modal-body').innerHTML=b;document.getElementById('modal-footer').innerHTML=f;document.getElementById('modal').classList.add('open');}
+function closeModal(){document.getElementById('modal').classList.remove('open');}
+document.getElementById('modal').addEventListener('click',e=>{if(e.target===e.currentTarget)closeModal();});
+function toast(msg,type='i'){const icons={s:'✅',e:'❌',i:'ℹ️'};const el=document.createElement('div');el.className='toast '+type;el.innerHTML=`<span>${icons[type]}</span>${msg}`;document.getElementById('toasts').appendChild(el);setTimeout(()=>el.remove(),3200);}
+</script>
+</body>
+</html>
