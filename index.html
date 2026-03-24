@@ -1069,10 +1069,6 @@ select.fi { cursor:pointer; }
     <div class="page" id="page-new">
       <div class="page-header">
         <div><div class="page-title">📝 הגשת בקשה חדשה</div><div class="page-sub">מלא את כל הפרטים הנדרשים</div></div>
-        <div style="display:flex;gap:8px">
-          <button class="btn btn-ghost" onclick="saveDraft()">💾 שמור טיוטה</button>
-          <button class="btn btn-primary" onclick="submitReq()">📤 הגש בקשה</button>
-        </div>
       </div>
       <div class="form-grid">
         <div class="fg full"><label>שם הפרויקט / תיאור השירות <span class="req">*</span></label><input type="text" class="fi" id="f-title" placeholder="לדוגמה: ייעוץ אסטרטגי לפרויקט תחבורה"></div>
@@ -1090,6 +1086,10 @@ select.fi { cursor:pointer; }
           <div class="file-list" id="file-list"></div>
         </div>
         <div class="fg full"><label>הערות נוספות</label><textarea class="fi" id="f-notes" placeholder="מידע נוסף, הערות..." style="min-height:65px"></textarea></div>
+        <div style="display:flex; flex-direction:row; gap:10px; justify-content:flex-end; margin-top:24px;">
+          <button class="btn btn-ghost" onclick="saveDraft()">💾 שמור טיוטה</button>
+          <button class="btn btn-primary" onclick="submitReq()">📤 הגש בקשה</button>
+        </div>
       </div>
     </div>
 
@@ -1204,6 +1204,7 @@ select.fi { cursor:pointer; }
                 <div class="action-sec" id="cd-act-adv" style="display:none">
                   <div class="action-sec-title">יועץ — תגובה</div>
                   <div class="action-btns">
+                    <button class="btn btn-primary" id="cd-submit-draft-btn" style="width:100%;display:none" onclick="submitDraftFromCard()">📤 הגש בקשה</button>
                     <button class="btn btn-primary" style="width:100%" onclick="doActionCard('respond')">📝 השב להבהרה</button>
                     <button class="btn btn-ghost" style="width:100%" onclick="doActionCard('withdraw')">🗑️ משוך בקשה</button>
                   </div>
@@ -1678,6 +1679,7 @@ function openCardDetail(id){
   const isAdv=role==='advisor';
   document.getElementById('cd-act-org').style.display=isAdv?'none':'';
   document.getElementById('cd-act-adv').style.display=isAdv?'':'none';
+  document.getElementById('cd-submit-draft-btn').style.display=(isAdv&&r.status==='draft')?'':'none';
   renderComments(r);
   document.getElementById('card-detail-overlay').classList.add('open');
 }
@@ -1718,6 +1720,19 @@ function doActionCard(a){
     r.status='draft';r.timeline.push({t:'warn',l:'בקשה נמשכה',d:today,n:'הוחזרה לטיוטה'});
     saveData();renderKanban();renderReqs();closeCardDetail();toast('🗑️ הוחזרה לטיוטה','i');
   }
+}
+function submitDraftFromCard(){
+  if(!cardReview||cardReview.status!=='draft') return;
+  const today=new Date().toLocaleDateString('he-IL');
+  cardReview.status='submitted';
+  cardReview.timeline.push({t:'ok',l:'בקשה הוגשה',d:today,n:'הוגשה מתוך טיוטה'});
+  saveData();
+  renderKanban();
+  renderReqs();
+  updateNavBadges();
+  initKpis();
+  openCardDetail(cardReview.id);
+  toast('📤 הבקשה הוגשה בהצלחה!','s');
 }
 function confirmRejCard(){const txt=document.getElementById('rej-reason2').value.trim();if(!txt){toast('יש לציין סיבה','e');return;}cardReview.status='rejected';cardReview.timeline.push({t:'warn',l:'נדחתה',d:new Date().toLocaleDateString('he-IL'),n:txt});closeModal();saveData();renderKanban();initKpis();updateNavBadges();renderReqs();openCardDetail(cardReview.id);toast('❌ בקשה נדחתה','e');}
 function confirmRespCard(){const txt=document.getElementById('resp-txt2').value.trim();if(!txt){toast('יש לכתוב תשובה','e');return;}cardReview.status='review';cardReview.timeline.push({t:'act',l:'תגובה הוגשה',d:new Date().toLocaleDateString('he-IL'),n:txt});closeModal();saveData();renderKanban();renderReqs();openCardDetail(cardReview.id);toast('📝 תגובה הוגשה','s');}
