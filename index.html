@@ -42,7 +42,13 @@
 
 * { margin:0; padding:0; box-sizing:border-box; }
 html { scroll-behavior: smooth; }
-body { font-family:var(--font); background:var(--bg); color:var(--text); min-height:100vh; overflow-x:hidden; }
+body { font-family:var(--font); background:var(--bg); color:var(--text); min-height:100vh; }
+.main { flex:1; margin-right:232px; display:flex; flex-direction:column; min-height:100vh; min-width:0; }
+#page-review { overflow-x:hidden; }
+#rv-board-view { overflow-x:auto; width:100%; padding-bottom:8px; }
+#rv-board-view::-webkit-scrollbar { height:5px; }
+#rv-board-view::-webkit-scrollbar-track { background:var(--bg2); }
+#rv-board-view::-webkit-scrollbar-thumb { background:var(--border2); border-radius:3px; }
 ::-webkit-scrollbar { width:5px; }
 ::-webkit-scrollbar-track { background:var(--bg2); }
 ::-webkit-scrollbar-thumb { background:var(--border2); border-radius:3px; }
@@ -299,7 +305,7 @@ nav { flex:1; padding:4px 10px; overflow-y:auto; }
 .tour-btn:hover { border-color:var(--accent); color:var(--accent2); }
 
 /* ── MAIN ── */
-.main { flex:1; margin-right:232px; display:flex; flex-direction:column; min-height:100vh; }
+.main { flex:1; margin-right:232px; display:flex; flex-direction:column; min-height:100vh; min-width:0; }
 
 .topbar {
   background:var(--bg2); border-bottom:1px solid var(--border);
@@ -340,6 +346,7 @@ nav { flex:1; padding:4px 10px; overflow-y:auto; }
 /* ── PAGES ── */
 .page { padding:24px; display:none; }
 .page.active { display:block; animation:pageIn 0.35s cubic-bezier(.16,1,.3,1); }
+.page.ai-page.active { display:flex; padding:0; }
 @keyframes pageIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:none} }
 .page-header { margin-bottom:22px; display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; gap:12px; }
 .page-title { font-size:22px; font-weight:800; letter-spacing:-0.02em; margin-bottom:3px; }
@@ -396,18 +403,132 @@ td { padding:13px 14px; font-size:13px; vertical-align:middle; }
 .td-sub { font-size:11px; color:var(--text3); margin-top:2px; }
 .amount-text { font-family:var(--mono); font-weight:700; }
 
-/* ── BADGES ── */
+/* ── BADGES — Monday-style full-color ── */
 .badge {
-  display:inline-flex; align-items:center; gap:4px;
-  padding:3px 9px; border-radius:20px;
-  font-size:11px; font-weight:700; white-space:nowrap; border:1px solid;
+  display:inline-flex; align-items:center; justify-content:center;
+  padding:5px 10px; border-radius:5px;
+  font-size:11.5px; font-weight:700; white-space:nowrap;
+  width:130px; text-align:center; letter-spacing:0.01em;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.12);
 }
-.b-draft { background:var(--bg3); color:var(--text2); border-color:var(--border); }
-.b-submitted { background:var(--purple-dim); color:var(--purple); border-color:var(--purple); }
-.b-review { background:var(--accent-glow); color:var(--accent2); border-color:var(--accent); }
-.b-clarify { background:var(--orange-dim); color:var(--orange); border-color:var(--orange); }
-.b-approved { background:var(--green-dim); color:var(--green); border-color:var(--green); }
-.b-rejected { background:var(--red-dim); color:var(--red); border-color:var(--red); }
+.b-draft    { background:#5a6a8a; color:#fff; }
+.b-submitted{ background:#7c3aed; color:#fff; }
+.b-review   { background:#2563eb; color:#fff; }
+.b-clarify  { background:#ea6c00; color:#fff; }
+.b-approved { background:#059669; color:#fff; }
+.b-rejected { background:#dc2626; color:#fff; }
+
+/* row accent stripe based on status */
+tr[data-status="clarify"]  { border-right: 3px solid #ea6c00 !important; }
+tr[data-status="rejected"] { border-right: 3px solid #dc2626 !important; }
+tr[data-status="approved"] { border-right: 3px solid #059669 !important; }
+
+/* column sum footer */
+.table-sum-row td {
+  padding: 8px 14px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text2);
+  background: var(--bg3);
+  border-top: 2px solid var(--border2);
+}
+.table-sum-amount {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--green);
+  font-weight: 800;
+}
+
+/* ── AVATAR ── */
+.av {
+  width:28px; height:28px; border-radius:50%;
+  display:inline-flex; align-items:center; justify-content:center;
+  font-size:11px; font-weight:700; color:#fff; flex-shrink:0;
+  border:2px solid var(--bg2);
+}
+
+/* ── DAYS REMAINING ── */
+.days-remaining {
+  font-family:var(--mono); font-size:12px; font-weight:700;
+  display:inline-flex; align-items:center; gap:3px;
+}
+.days-remaining.ok   { color:var(--green); }
+.days-remaining.warn { color:var(--yellow); }
+.days-remaining.over { color:var(--red); animation:blink 1.4s infinite; }
+
+/* ── STATUS BATTERY ── */
+.status-battery {
+  width:100%; height:28px; border-radius:6px;
+  display:flex; overflow:hidden; gap:2px;
+  margin:14px 0 6px;
+}
+.battery-seg {
+  height:100%; display:flex; align-items:center; justify-content:center;
+  font-size:10px; font-weight:700; color:rgba(255,255,255,0.9);
+  transition:flex 0.8s ease; min-width:0; overflow:hidden;
+  white-space:nowrap; padding:0 4px;
+}
+.battery-legend {
+  display:flex; flex-wrap:wrap; gap:10px; margin-top:8px;
+}
+.battery-leg-item { display:flex; align-items:center; gap:5px; font-size:11px; color:var(--text2); }
+.battery-leg-dot { width:8px; height:8px; border-radius:2px; flex-shrink:0; }
+
+/* ── MOTIVATIONAL BANNER ── */
+.motivational-banner {
+  background:linear-gradient(135deg, rgba(16,185,129,0.12), rgba(59,130,246,0.08));
+  border:1px solid rgba(16,185,129,0.25);
+  border-radius:var(--radius2); padding:10px 16px;
+  display:flex; align-items:center; gap:10px;
+  margin-bottom:20px; font-size:13px; color:var(--text2);
+}
+.motivational-banner .motiv-emoji { font-size:20px; }
+.motivational-banner strong { color:var(--green); }
+
+/* ── AUTOMATIONS PANEL ── */
+.automation-rules { display:flex; flex-direction:column; gap:8px; }
+.automation-rule {
+  background:var(--bg3); border:1px solid var(--border);
+  border-radius:var(--radius2); padding:12px 14px;
+  display:flex; align-items:center; gap:10px;
+  font-size:13px;
+}
+.automation-rule .ar-when { color:var(--accent2); font-weight:700; }
+.automation-rule .ar-arrow { color:var(--text3); font-size:18px; }
+.automation-rule .ar-then { color:var(--green); font-weight:700; }
+.automation-rule .ar-active {
+  margin-right:auto; width:10px; height:10px; border-radius:50%;
+  background:var(--green); box-shadow:0 0 6px var(--green);
+}
+
+/* ── CONFETTI ── */
+#confetti-container {
+  position:fixed; inset:0; pointer-events:none; z-index:9999; overflow:hidden;
+}
+.confetti-piece {
+  position:absolute; top:-10px;
+  width:8px; height:10px; border-radius:2px;
+  animation:confettiFall linear forwards;
+}
+@keyframes confettiFall {
+  0%   { transform:translateY(0) rotate(0deg) translateX(0); opacity:1; }
+  100% { transform:translateY(110vh) rotate(720deg) translateX(var(--drift)); opacity:0; }
+}
+
+/* ── COMMENTS in side panel ── */
+.comments-section { border-top:1px solid var(--border); margin-top:16px; padding-top:16px; }
+.comments-title { font-size:12px; font-weight:700; color:var(--text3); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:10px; }
+.comment-list { display:flex; flex-direction:column; gap:8px; margin-bottom:10px; max-height:180px; overflow-y:auto; }
+.comment-item { display:flex; gap:8px; }
+.comment-bubble { flex:1; background:var(--bg3); border:1px solid var(--border); border-radius:0 var(--radius2) var(--radius2) var(--radius2); padding:8px 10px; }
+.comment-author { font-size:11px; font-weight:700; color:var(--accent2); margin-bottom:3px; }
+.comment-text { font-size:12.5px; color:var(--text); line-height:1.5; }
+.comment-time { font-size:10px; color:var(--text3); margin-top:3px; font-family:var(--mono); }
+.comment-input-wrap { display:flex; gap:6px; }
+.comment-input { flex:1; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius2); padding:7px 10px; color:var(--text); font-family:var(--font); font-size:13px; outline:none; transition:border-color 0.2s; }
+.comment-input:focus { border-color:var(--accent); }
+.comment-send { padding:7px 12px; background:var(--accent); border:none; border-radius:var(--radius2); color:#fff; cursor:pointer; font-size:13px; transition:background 0.2s; }
+.comment-send:hover { background:var(--accent2); }
 
 /* ── SLA BAR ── */
 .sla-wrap { display:flex; align-items:center; gap:7px; min-width:130px; }
@@ -694,8 +815,8 @@ select.fi { cursor:pointer; }
 
 /* ── KANBAN BOARD ── */
 .kanban-board {
-  display:flex; gap:14px; overflow-x:auto; padding-bottom:12px;
-  align-items:flex-start;
+  display:flex; gap:14px; padding-bottom:12px;
+  align-items:flex-start; width:max-content; min-width:100%;
 }
 .kanban-board::-webkit-scrollbar { height:5px; }
 .kanban-col {
@@ -741,18 +862,19 @@ select.fi { cursor:pointer; }
 
 /* ── CARD DETAIL PANEL ── */
 .card-detail-overlay {
-  position:fixed; inset:0; background:rgba(7,11,20,0.7);
-  z-index:500; display:none; align-items:flex-start; justify-content:flex-end;
+  position:fixed; top:0; bottom:0; right:232px; left:0;
+  background:rgba(7,11,20,0.7);
+  z-index:500; display:none; align-items:flex-start; justify-content:flex-start;
   backdrop-filter:blur(4px);
 }
 .card-detail-overlay.open { display:flex; }
 .card-detail-panel {
-  width:min(860px,95vw); height:100vh; background:var(--bg2);
-  border-right:1px solid var(--border2); display:flex; flex-direction:column;
-  box-shadow:-8px 0 40px rgba(0,0,0,0.5);
-  animation:slideIn 0.3s cubic-bezier(.16,1,.3,1);
+  width:100%; max-width:860px; height:100%; background:var(--bg2);
+  border-left:1px solid var(--border2); display:flex; flex-direction:column;
+  box-shadow:8px 0 40px rgba(0,0,0,0.5);
+  animation:slideInPanel 0.3s cubic-bezier(.16,1,.3,1);
 }
-@keyframes slideIn { from{transform:translateX(40px);opacity:0} to{transform:none;opacity:1} }
+@keyframes slideInPanel { from{transform:translateX(-40px);opacity:0} to{transform:none;opacity:1} }
 .card-detail-hd {
   padding:16px 20px; border-bottom:1px solid var(--border);
   display:flex; align-items:center; gap:10px; flex-shrink:0;
@@ -760,7 +882,7 @@ select.fi { cursor:pointer; }
 }
 .card-detail-body {
   flex:1; overflow:hidden; display:grid;
-  grid-template-columns:1fr 300px;
+  grid-template-columns:1fr 300px; min-height:0;
 }
 .card-detail-left {
   padding:20px; overflow-y:auto; border-left:1px solid var(--border);
@@ -936,7 +1058,7 @@ select.fi { cursor:pointer; }
         <table>
           <thead><tr>
             <th>מ"ס</th><th>שם הבקשה</th><th>יחידה / יועץ</th><th>סכום</th>
-            <th>תאריך</th><th>סטטוס</th><th>SLA</th><th>דחיפות</th><th>פעולות</th>
+            <th>תאריך</th><th>סטטוס</th><th>ימים שנותרו</th><th>דחיפות</th><th>פעולות</th>
           </tr></thead>
           <tbody id="reqs-tbody"></tbody>
         </table>
@@ -963,7 +1085,8 @@ select.fi { cursor:pointer; }
         <div class="fg"><label>איש קשר בארגון</label><input type="text" class="fi" id="f-contact" placeholder="שם מלא"></div>
         <div class="fg"><label>אסמכתה / מספר הזמנה</label><input type="text" class="fi" id="f-po" placeholder="PO-XXXX"></div>
         <div class="fg full"><label>העלאת מסמכים <span class="req">*</span></label>
-          <div class="file-zone" onclick="fakeUpload()"><div class="file-zone-icon">📎</div><div class="file-zone-text">גרור קבצים לכאן או לחץ להעלאה</div><div class="file-zone-sub">PDF, Word, Excel • עד 25MB לקובץ</div></div>
+          <div class="file-zone" onclick="triggerUpload()"><div class="file-zone-icon">📎</div><div class="file-zone-text">גרור קבצים לכאן או לחץ להעלאה</div><div class="file-zone-sub">PDF, Word, Excel • עד 25MB לקובץ</div></div>
+          <input type="file" id="real-file-input" multiple accept=".pdf,.doc,.docx,.xlsx,.xls,.png,.jpg" style="display:none" onchange="handleRealFiles(this.files)">
           <div class="file-list" id="file-list"></div>
         </div>
         <div class="fg full"><label>הערות נוספות</label><textarea class="fi" id="f-notes" placeholder="מידע נוסף, הערות..." style="min-height:65px"></textarea></div>
@@ -1054,6 +1177,14 @@ select.fi { cursor:pointer; }
                 <div class="rv-card-hd" style="padding:0 0 10px 0;border-bottom:1px solid var(--border)"><div class="rv-card-title">🕐 היסטוריה</div></div>
                 <div class="timeline" id="cd-timeline" style="padding:12px 0 0 0"></div>
               </div>
+              <div class="comments-section">
+                <div class="comments-title">💬 עדכונים ותגובות</div>
+                <div class="comment-list" id="cd-comments"></div>
+                <div class="comment-input-wrap">
+                  <input type="text" class="comment-input" id="cd-comment-input" placeholder="כתוב עדכון או הערה..." onkeydown="if(event.key==='Enter')postComment()">
+                  <button class="comment-send" onclick="postComment()">שלח</button>
+                </div>
+              </div>
             </div>
             <div class="card-detail-right">
               <div class="rv-card">
@@ -1094,6 +1225,10 @@ select.fi { cursor:pointer; }
         <div><div class="page-title">📊 דשבורד SLA ובקרה</div><div class="page-sub">מעקב ביצועים, זמני טיפול וחריגות</div></div>
         <div style="font-size:11px;color:var(--text3);font-family:var(--mono)">עדכון: היום 10:42</div>
       </div>
+      <div class="motivational-banner" id="dash-motivational">
+        <span class="motiv-emoji">💪</span>
+        <span id="motiv-text">טוען נתונים...</span>
+      </div>
       <div class="kpi-grid">
         <div class="kpi-card"><div class="kpi-accent-bar" style="background:var(--red)"></div><div class="kpi-label">🔴 חריגות SLA (>90 יום)</div><div class="kpi-value" style="color:var(--red)">3</div><div class="kpi-delta">דורש טיפול מיידי</div></div>
         <div class="kpi-card"><div class="kpi-accent-bar" style="background:var(--yellow)"></div><div class="kpi-label">⚠️ בסיכון (60–90 יום)</div><div class="kpi-value" style="color:var(--yellow)">5</div><div class="kpi-delta">יש לטפל השבוע</div></div>
@@ -1101,15 +1236,11 @@ select.fi { cursor:pointer; }
         <div class="kpi-card"><div class="kpi-accent-bar" style="background:var(--green)"></div><div class="kpi-label">✅ עמידה ב-SLA</div><div class="kpi-value" style="color:var(--green)">87%</div><div class="kpi-delta">↑ 4% מהחודש שעבר</div></div>
       </div>
       <div class="dash-grid">
-        <div class="dash-card"><div class="dash-hd"><div class="dash-title">📈 התפלגות לפי סטטוס</div></div>
-          <div class="dash-body"><div class="bar-chart">
-            <div class="bar-row"><div class="bar-label">אושר לתשלום</div><div class="bar-track"><div class="bar-fill" style="width:33%;background:var(--green)">8</div></div><div class="bar-n">8</div></div>
-            <div class="bar-row"><div class="bar-label">בבדיקה</div><div class="bar-track"><div class="bar-fill" style="width:21%;background:var(--accent)">5</div></div><div class="bar-n">5</div></div>
-            <div class="bar-row"><div class="bar-label">הוגש</div><div class="bar-track"><div class="bar-fill" style="width:17%;background:var(--purple)">4</div></div><div class="bar-n">4</div></div>
-            <div class="bar-row"><div class="bar-label">ממתין להבהרות</div><div class="bar-track"><div class="bar-fill" style="width:13%;background:var(--orange)">3</div></div><div class="bar-n">3</div></div>
-            <div class="bar-row"><div class="bar-label">טיוטה</div><div class="bar-track"><div class="bar-fill" style="width:13%;background:var(--text3)">3</div></div><div class="bar-n">3</div></div>
-            <div class="bar-row"><div class="bar-label">נדחה</div><div class="bar-track"><div class="bar-fill" style="width:4%;background:var(--red)">1</div></div><div class="bar-n">1</div></div>
-          </div></div>
+        <div class="dash-card"><div class="dash-hd"><div class="dash-title">🔋 Status Battery — התפלגות בקשות</div></div>
+          <div class="dash-body">
+            <div class="status-battery" id="status-battery"></div>
+            <div class="battery-legend" id="battery-legend"></div>
+          </div>
         </div>
         <div class="dash-card"><div class="dash-hd"><div class="dash-title">🍩 עמידה ב-SLA</div></div>
           <div class="dash-body"><div class="donut-wrap">
@@ -1151,12 +1282,7 @@ select.fi { cursor:pointer; }
           <div class="msg-av">🤖</div>
           <div>
             <div class="msg-bubble">שלום! אני העוזר החכם של PayFlow.<br><br>🔍 <b>שאלות על בקשות</b> — מצב, היסטוריה<br>📝 <b>מילוי טפסים</b> — הגש בקשה בשפה טבעית<br>📊 <b>ניתוח</b> — מה עומד בסיכון SLA<br>💡 <b>המלצות פעולה</b> לפי תפקידך</div>
-            <div class="ai-suggestions">
-              <button class="ai-sug" onclick="sendSug(this.textContent)">מה הסטטוס של הבקשות שלי?</button>
-              <button class="ai-sug" onclick="sendSug(this.textContent)">אילו בקשות חורגות מ-SLA?</button>
-              <button class="ai-sug" onclick="sendSug(this.textContent)">רוצה להגיש בקשה על 15,000 ש"ח לייעוץ תחבורה</button>
-              <button class="ai-sug" onclick="sendSug(this.textContent)">מה הפעולות הדחופות?</button>
-            </div>
+            <div class="ai-suggestions" id="ai-suggestions"></div>
           </div>
         </div>
         <div class="typing-indicator" id="ai-typing">
@@ -1171,6 +1297,7 @@ select.fi { cursor:pointer; }
         </div>
       </div>
     </div>
+
   </div>
 </div>
 
@@ -1192,6 +1319,7 @@ select.fi { cursor:pointer; }
 
 <!-- TOASTS -->
 <div class="toast-cont" id="toasts"></div>
+<div id="confetti-container"></div>
 
 <script>
 // ════════════════════════════════════════
@@ -1267,6 +1395,8 @@ function doLogin() {
     renderSlaList();
     populateRvSelect();
     updateNavBadges();
+    renderDashboard();
+    renderAiSuggestions();
     setTimeout(()=>{ startTour(); }, 2000);
   }, 500);
 }
@@ -1285,15 +1415,28 @@ function applyRole() {
   document.getElementById('user-role').textContent = isAdv ? 'יועץ חיצוני' : 'מנהל — ארגון';
   document.getElementById('user-av').textContent = isAdv ? 'של' : 'אמ';
   document.getElementById('nav-new').style.display = isAdv ? '' : 'none';
+  document.getElementById('nav-dash').style.display = isAdv ? 'none' : '';
   document.getElementById('new-btn').style.display = isAdv ? '' : 'none';
   document.getElementById('act-org').style.display = isAdv ? 'none' : '';
   document.getElementById('act-adv').style.display = isAdv ? '' : 'none';
   document.querySelectorAll('.role-btn').forEach((b,i)=>b.classList.toggle('active',(i===0&&isAdv)||(i===1&&!isAdv)));
+  if (isAdv && document.getElementById('page-dashboard').classList.contains('active')) showPage('list');
 }
 function setRole(r, btn) {
   role = r;
   applyRole();
+  renderAiSuggestions();
   renderReqs();
+  populateRvSelect();
+  const activePage = (document.querySelector('.page.active')?.id || '').replace('page-','');
+  if (activePage === 'new' && role === 'org') {
+    showPage('list');
+  } else if (activePage) {
+    showPage(activePage);
+    if (activePage === 'review' && viewMode === 'list') {
+      loadRv();
+    }
+  }
   toast(r==='advisor'?'👤 תצוגת יועץ':'🏢 תצוגת ארגון','i');
 }
 
@@ -1301,15 +1444,19 @@ function setRole(r, btn) {
 //  NAVIGATION
 // ════════════════════════════════════════
 function showPage(p) {
+  if (p === 'dashboard' && role === 'advisor') p = 'list';
   document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(x=>x.classList.remove('active'));
   document.getElementById('page-'+p).classList.add('active');
-  const nav = document.getElementById('nav-'+p);
+  const navId = p === 'dashboard' ? 'nav-dash' : 'nav-'+p;
+  const nav = document.getElementById(navId);
   if (nav) nav.classList.add('active');
   const titles={list:'רשימת בקשות',new:'הגשת בקשה חדשה',review:'טיפול ואישור',dashboard:'דשבורד SLA',ai:'עוזר AI'};
   document.getElementById('page-title').textContent = titles[p]||'';
+  document.querySelector('.search-wrap').style.display = p==='list' ? 'flex' : 'none';
   document.getElementById('new-btn').style.display = (p==='ai'||role==='org') ? 'none' : '';
   if(p==='review') renderKanban();
+  if(p==='dashboard') renderDashboard();
 }
 
 // ════════════════════════════════════════
@@ -1364,29 +1511,49 @@ function updateNavBadges() {
 function renderReqs() {
   let data = [...REQUESTS];
   if(role==='advisor') data=data.filter(r=>r.advisor==='ד"ר שרה לוי');
+  if(role==='org') data=data.filter(r=>r.status!=='draft');
   if(filter!=='all') data=data.filter(r=>r.status===filter);
   if(search){const s=search.toLowerCase();data=data.filter(r=>r.title.includes(search)||r.id.toLowerCase().includes(s)||r.unit.includes(search)||r.advisor.includes(search));}
   const tbody=document.getElementById('reqs-tbody');
   if(!data.length){tbody.innerHTML=`<tr><td colspan="9"><div class="empty"><div class="empty-icon">🔍</div><div class="empty-title">לא נמצאו בקשות</div></div></td></tr>`;return;}
-  tbody.innerHTML=data.map(r=>`
-    <tr onclick="openRv('${r.id}')">
+  const totalSum = data.reduce((a,r)=>a+r.amount,0);
+  const rows = data.map(r=>{
+    const daysLeft = 90 - r.days;
+    const daysClass = r.days>90?'over':r.days>60?'warn':'ok';
+    const daysLabel = r.days>90 ? `🔥 +${r.days-90}d חריגה` : daysLeft<=10 ? `⏳ ${daysLeft}d` : `${daysLeft}d`;
+    const initials = r.advisor.replace(/['"״]/g,'').split(' ').map(w=>w[0]).join('').slice(0,2);
+    const avColor = stringToColor(r.advisor);
+    return `
+    <tr data-status="${r.status}" onclick="openRv('${r.id}')">
       <td class="td-id">${r.id}</td>
       <td><div class="td-title">${r.title}</div><div class="td-sub">${r.project}</div></td>
-      <td style="font-size:12px;color:var(--text2)">${role==='org'?r.advisor:r.unit}</td>
+      <td>
+        <div style="display:flex;align-items:center;gap:7px">
+          <div class="av" style="background:${avColor}">${initials}</div>
+          <span style="font-size:12px;color:var(--text2)">${role==='org'?r.advisor:r.unit}</span>
+        </div>
+      </td>
       <td><span class="amount-text">${fmt(r.amount)}</span></td>
       <td style="font-size:11px;color:var(--text3);font-family:var(--mono)">${r.submitted}</td>
       <td>${badge(r.status)}</td>
-      <td>${slaBar(r.days)}</td>
+      <td><span class="days-remaining ${daysClass}">${daysLabel}</span></td>
       <td>${priIcon(r.priority)}</td>
       <td>
         <button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();openRv('${r.id}')">פרטים</button>
         ${role==='org'&&['submitted','review'].includes(r.status)?`<button class="btn btn-success btn-sm" style="margin-right:4px" onclick="event.stopPropagation();quickApprove('${r.id}')">✅</button>`:''}
       </td>
-    </tr>
-  `).join('');
+    </tr>`;
+  }).join('');
+  const sumRow = `<tr class="table-sum-row">
+    <td colspan="3" style="color:var(--text3);font-size:11px">סה"כ ${data.length} בקשות</td>
+    <td><span class="table-sum-amount">${fmt(totalSum)}</span></td>
+    <td colspan="5" style="color:var(--text3);font-size:11px">סכום כולל</td>
+  </tr>`;
+  tbody.innerHTML = rows + sumRow;
 }
 function setFilter(f,el){filter=f;document.querySelectorAll('.pill').forEach(p=>p.classList.remove('active'));el.classList.add('active');renderReqs();}
 function filterReqs(){search=document.getElementById('search-inp').value;renderReqs();}
+function stringToColor(str){let h=0;for(let i=0;i<str.length;i++)h=str.charCodeAt(i)+((h<<5)-h);const colors=['#3b82f6','#8b5cf6','#10b981','#f97316','#06b6d4','#f59e0b','#ef4444'];return colors[Math.abs(h)%colors.length];}
 function openRv(id){
   showPage('review');
   setTimeout(()=>openCardDetail(id), 50);
@@ -1396,6 +1563,7 @@ function quickApprove(id){
   if(r){r.status='approved';r.timeline.push({t:'ok',l:'אושר לתשלום',d:new Date().toLocaleDateString('he-IL'),n:'אושר מהיר'});}
   saveData(); renderReqs(); initKpis(); updateNavBadges();
   toast(`✅ בקשה ${id} אושרה`,'s');
+  setTimeout(launchConfetti, 150);
 }
 
 // ════════════════════════════════════════
@@ -1447,8 +1615,11 @@ function setViewMode(m){
 }
 
 function renderKanban(){
-  const data = role==='advisor' ? REQUESTS.filter(r=>r.advisor==='ד"ר שרה לוי') : [...REQUESTS];
-  document.getElementById('kanban-board').innerHTML = KANBAN_COLS.map(col=>{
+  const data = role==='advisor'
+    ? REQUESTS.filter(r=>r.advisor==='ד"ר שרה לוי')
+    : REQUESTS.filter(r=>r.status!=='draft');
+  const cols = role==='org' ? KANBAN_COLS.filter(c=>c.status!=='draft') : KANBAN_COLS;
+  document.getElementById('kanban-board').innerHTML = cols.map(col=>{
     const cards = data.filter(r=>r.status===col.status);
     return `
       <div class="kanban-col">
@@ -1507,6 +1678,7 @@ function openCardDetail(id){
   const isAdv=role==='advisor';
   document.getElementById('cd-act-org').style.display=isAdv?'none':'';
   document.getElementById('cd-act-adv').style.display=isAdv?'':'none';
+  renderComments(r);
   document.getElementById('card-detail-overlay').classList.add('open');
 }
 
@@ -1533,7 +1705,9 @@ function doActionCard(a){
   if(a==='approve'){
     r.status='approved';r.timeline.push({t:'ok',l:'אושר לתשלום',d:today,n:'אושר ע"י '+document.getElementById('user-name').textContent});
     saveData();renderKanban();initKpis();updateNavBadges();renderReqs();
-    openCardDetail(r.id);toast('✅ בקשה אושרה לתשלום!','s');
+    openCardDetail(r.id);
+    toast('✅ בקשה אושרה לתשלום!','s');
+    setTimeout(launchConfetti, 200);
   } else if(a==='reject'){
     openModal('דחיית בקשה',`<p style="margin-bottom:12px;color:var(--text2)">האם לדחות את <b>${r.id}</b>?</p><textarea class="fi" id="rej-reason2" placeholder="סיבת הדחייה (חובה)..." style="min-height:75px"></textarea>`,
       `<button class="btn btn-ghost" onclick="closeModal()">ביטול</button><button class="btn btn-danger" onclick="confirmRejCard()">דחה</button>`);
@@ -1551,7 +1725,12 @@ function confirmRespCard(){const txt=document.getElementById('resp-txt2').value.
 // ════════════════════════════════════════
 //  REVIEW — LIST VIEW (legacy)
 // ════════════════════════════════════════
-function populateRvSelect(){const sel=document.getElementById('rv-select');while(sel.options.length>1)sel.remove(1);REQUESTS.forEach(r=>{const o=document.createElement('option');o.value=r.id;o.textContent=`${r.id} — ${r.title}`;sel.appendChild(o);});}
+function populateRvSelect(){
+  const sel=document.getElementById('rv-select');
+  while(sel.options.length>1)sel.remove(1);
+  const visible = role==='org' ? REQUESTS.filter(r=>r.status!=='draft') : REQUESTS;
+  visible.forEach(r=>{const o=document.createElement('option');o.value=r.id;o.textContent=`${r.id} — ${r.title}`;sel.appendChild(o);});
+}
 function loadRv(){
   const id=document.getElementById('rv-select').value;
   if(!id){document.getElementById('rv-content').style.display='none';return;}
@@ -1599,6 +1778,25 @@ function confirmResp(){const txt=document.getElementById('resp-txt').value.trim(
 //  FORM
 // ════════════════════════════════════════
 const FAKE_FILES=[{name:'חשבונית_מס.pdf',size:'234 KB'},{name:'אישור_ביצוע.docx',size:'89 KB'},{name:'נספח_ג.xlsx',size:'156 KB'},{name:'צילום_חוזה.pdf',size:'421 KB'}];
+function triggerUpload(){
+  const inp=document.getElementById('real-file-input');
+  if(inp) inp.click();
+  fakeUpload();
+}
+function handleRealFiles(fileList){
+  if(!fileList||!fileList.length) return;
+  Array.from(fileList).forEach(f=>{
+    if(uploads.find(x=>x.name===f.name)) return;
+    uploads.push({name:f.name,size:formatFileSize(f.size)});
+  });
+  renderFiles();
+  document.getElementById('real-file-input').value='';
+}
+function formatFileSize(bytes){
+  if(bytes<1024) return bytes+' B';
+  if(bytes<1024*1024) return Math.round(bytes/1024)+' KB';
+  return (bytes/(1024*1024)).toFixed(1)+' MB';
+}
 function fakeUpload(){const f=FAKE_FILES[Math.floor(Math.random()*FAKE_FILES.length)];if(uploads.find(x=>x.name===f.name)){toast('הקובץ כבר הועלה','e');return;}uploads.push(f);renderFiles();toast('📎 '+f.name+' הועלה','s');}
 function renderFiles(){document.getElementById('file-list').innerHTML=uploads.map((f,i)=>`<div class="file-item"><span>📄</span><span class="file-item-name">${f.name}</span><span class="file-item-size">${f.size}</span><span class="file-item-rm" onclick="uploads.splice(${i},1);renderFiles()">✕</span></div>`).join('');}
 function saveDraft(){
@@ -1680,6 +1878,14 @@ async function sendAi(){
   }catch{document.getElementById('ai-typing').classList.remove('show');appendMsg('bot',`⚠️ <b>הסוכן אינו פעיל בגרסה זו.</b><br><br>הסיבה: האפליקציה אינה כוללת API Key אמיתי מול Claude של Anthropic. בסביבת ייצור, היה מספיק לחבר טוקן בקוד בצורה הבאה:<br><br><code style="background:var(--bg3);padding:2px 6px;border-radius:4px;font-size:12px">Authorization: Bearer sk-ant-...</code><br><br>הצ'אט מוכן לחלוטין מבחינת קוד — ממשק, היסטוריה, context מלא על הבקשות — רק מחכה לטוקן. 🔑`);}
 }
 function sendSug(t){document.getElementById('ai-inp').value=t;sendAi();}
+function renderAiSuggestions(){
+  const wrap = document.getElementById('ai-suggestions');
+  if(!wrap) return;
+  const suggestions = role==='advisor'
+    ? ['מה הסטטוס של הבקשות שלי?','האם יש בקשות שממתינות לתגובה שלי?','אני רוצה להגיש בקשה חדשה','כמה זמן ממוצע לאישור בקשה?']
+    : ['אילו בקשות דורשות טיפול דחוף?','כמה בקשות חורגות מ-SLA?','מה הבקשות שממתינות לאישור שלי?','הצג לי סיכום של כל הבקשות הפתוחות'];
+  wrap.innerHTML = suggestions.map(s=>`<button class="ai-sug" onclick="sendSug(this.textContent)">${s}</button>`).join('');
+}
 function appendMsg(r,txt){
   const el=document.createElement('div');el.className='ai-msg '+r;
   el.innerHTML=`<div class="msg-av">${r==='bot'?'🤖':'👤'}</div><div class="msg-bubble">${txt.replace(/\n/g,'<br>')}</div>`;
@@ -1694,15 +1900,14 @@ function scrollAi(){const m=document.getElementById('ai-msgs');m.scrollTop=m.scr
 const TOUR_STEPS_ADVISOR=[
   {target:'nav-table', title:'רשימת הבקשות', body:'כאן תמצא את כל דרישות התשלום. סנן לפי סטטוס, חפש, ולחץ על שורה לפרטים מלאים.'},
   {target:'nav-new', title:'הגשת בקשה חדשה', body:'הגש דרישת תשלום חדשה — מלא פרטים, שייך ליחידה והעלה מסמכים. ניתן גם להשתמש ב-AI לעזרה.'},
-  {target:'nav-review', title:'טיפול ואישור', body:'כאן תוכל לראות את מצב הבקשות שלך ולהגיב על בקשות הבהרה מהארגון.'},
-  {target:'nav-dash', title:'דשבורד SLA', body:'מעקב ויזואלי אחר זמני טיפול. בקשות מעל 90 יום מסומנות באדום.'},
-  {target:'nav-ai', title:'עוזר AI', body:'מחובר ל-Claude API — יכול לענות על שאלות, לנתח בקשות ולעזור בהגשה בשפה טבעית!'},
+  {target:'nav-review', title:'טיפול ואישור', body:'לחץ על כרטיס כדי לפתוח את פרטי הבקשה — כולל היסטוריית שינויים, מסמכים ופעולות.'},
+  {target:'nav-ai', title:'עוזר AI', body:'שאל שאלות על הבקשות שלך, קבל ניתוח מיידי, או הגש בקשה חדשה בשפה טבעית.'},
 ];
 const TOUR_STEPS_ORG=[
   {target:'nav-table', title:'רשימת הבקשות', body:'כאן תמצא את כל דרישות התשלום מהיועצים. סנן, חפש ולחץ לפרטים מלאים.'},
-  {target:'nav-review', title:'טיפול ואישור', body:'אשר, דחה או בקש הבהרות — עם היסטוריית שינויים מלאה לכל בקשה.'},
-  {target:'nav-dash', title:'דשבורד SLA', body:'מעקב ויזואלי אחר זמני טיפול וחריגות. בקשות מעל 90 יום מסומנות באדום.'},
-  {target:'nav-ai', title:'עוזר AI', body:'מחובר ל-Claude API — מנתח בקשות, מזהה חריגות ומציע פעולות לפי תפקידך.'},
+  {target:'nav-review', title:'טיפול ואישור', body:'לחץ על כרטיס כדי לפתוח פרטים מלאים — אשר, דחה או בקש הבהרות, הכל עם היסטוריית שינויים.'},
+  {target:'nav-dash', title:'דשבורד בקרה', body:'מבט-על על ביצועים וזמני טיפול — כולל חריגות ורשימת בקשות דחופות.'},
+  {target:'nav-ai', title:'עוזר AI', body:'שאל שאלות, קבל ניתוח על בקשות פתוחות, ובקש המלצות לפעולה הבאה.'},
 ];
 let TOUR_STEPS=TOUR_STEPS_ADVISOR;
 let tourStep=0;
@@ -1788,6 +1993,98 @@ function endTour(){
   document.getElementById('tour-spotlight').style.display='none';
   document.getElementById('tour-popup').style.display='none';
   toast('✅ הסיור הסתיים — בהצלחה!','s');
+}
+
+// ════════════════════════════════════════
+//  CONFETTI
+// ════════════════════════════════════════
+function launchConfetti(){
+  const container=document.getElementById('confetti-container');
+  const colors=['#10b981','#3b82f6','#f59e0b','#8b5cf6','#ef4444','#06b6d4','#f97316'];
+  for(let i=0;i<80;i++){
+    const el=document.createElement('div');
+    el.className='confetti-piece';
+    const color=colors[Math.floor(Math.random()*colors.length)];
+    const left=Math.random()*100;
+    const delay=Math.random()*0.8;
+    const dur=1.8+Math.random()*1.2;
+    const drift=(Math.random()-0.5)*200;
+    el.style.cssText=`left:${left}%;background:${color};animation-duration:${dur}s;animation-delay:${delay}s;--drift:${drift}px;transform:rotate(${Math.random()*360}deg)`;
+    container.appendChild(el);
+    setTimeout(()=>el.remove(),(dur+delay)*1000+100);
+  }
+}
+
+// ════════════════════════════════════════
+//  COMMENTS
+// ════════════════════════════════════════
+function renderComments(r){
+  const el=document.getElementById('cd-comments');
+  if(!el)return;
+  if(!r.comments||!r.comments.length){el.innerHTML='<div style="color:var(--text3);font-size:12px;padding:4px 0">אין עדכונים עדיין — היה ראשון לכתוב</div>';return;}
+  const avColor = stringToColor;
+  el.innerHTML=r.comments.map(c=>{
+    const initials=c.author.split(' ').map(w=>w[0]).join('').slice(0,2);
+    const col=stringToColor(c.author);
+    return `<div class="comment-item">
+      <div class="av" style="background:${col};width:26px;height:26px;font-size:10px;flex-shrink:0">${initials}</div>
+      <div class="comment-bubble">
+        <div class="comment-author">${c.author}</div>
+        <div class="comment-text">${c.text}</div>
+        <div class="comment-time">${c.time}</div>
+      </div>
+    </div>`;
+  }).join('');
+  el.scrollTop=el.scrollHeight;
+}
+function postComment(){
+  const inp=document.getElementById('cd-comment-input');
+  const txt=inp.value.trim();
+  if(!txt||!cardReview)return;
+  if(!cardReview.comments)cardReview.comments=[];
+  const author=document.getElementById('user-name').textContent;
+  cardReview.comments.push({author,text:txt,time:new Date().toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})+' • '+new Date().toLocaleDateString('he-IL')});
+  inp.value='';
+  saveData();
+  renderComments(cardReview);
+  toast('💬 עדכון נשלח','s');
+}
+
+// ════════════════════════════════════════
+//  DASHBOARD DYNAMIC RENDER
+// ════════════════════════════════════════
+function renderDashboard(){
+  // Motivational banner
+  const approved=REQUESTS.filter(r=>r.status==='approved').length;
+  const total=REQUESTS.length;
+  const pct=Math.round(approved/total*100);
+  const motiv=document.getElementById('motiv-text');
+  if(motiv){
+    if(pct>=80) motiv.innerHTML=`<strong>מדהים! ${pct}%</strong> מהבקשות טופלו בהצלחה השבוע 🎉`;
+    else if(pct>=60) motiv.innerHTML=`<strong>${pct}% מהבקשות אושרו</strong> — המשך כך, אתה בדרך הנכונה!`;
+    else motiv.innerHTML=`יש <strong>${REQUESTS.filter(r=>['submitted','review','clarify'].includes(r.status)).length} בקשות פתוחות</strong> הממתינות לטיפול`;
+  }
+  // Status battery
+  const batteryEl=document.getElementById('status-battery');
+  const legendEl=document.getElementById('battery-legend');
+  if(!batteryEl)return;
+  const segments=[
+    {status:'approved', label:'אושר', color:'#10b981'},
+    {status:'review',   label:'בבדיקה', color:'#3b82f6'},
+    {status:'submitted',label:'הוגש', color:'#8b5cf6'},
+    {status:'clarify',  label:'הבהרה', color:'#f97316'},
+    {status:'draft',    label:'טיוטה', color:'#4a5878'},
+    {status:'rejected', label:'נדחה', color:'#ef4444'},
+  ];
+  batteryEl.innerHTML=segments.map(s=>{
+    const count=REQUESTS.filter(r=>r.status===s.status).length;
+    const flex=Math.max(count,0.3);
+    return `<div class="battery-seg" style="flex:${flex};background:${s.color}" title="${s.label}: ${count}">${count>0?count:''}</div>`;
+  }).join('');
+  legendEl.innerHTML=segments.map(s=>{
+    const count=REQUESTS.filter(r=>r.status===s.status).length;
+    return `<div class="battery-leg-item"><div class="battery-leg-dot" style="background:${s.color}"></div>${s.label} (${count})</div>`;
+  }).join('');
 }
 
 // ════════════════════════════════════════
